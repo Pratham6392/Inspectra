@@ -1,0 +1,74 @@
+{
+  "traceId": "bench-sp08",
+  "name": "support-agent",
+  "spans": [
+    {
+      "spanId": "a1",
+      "parentSpanId": null,
+      "name": "support-agent",
+      "kind": "agent",
+      "startMs": 0,
+      "durationMs": 4394,
+      "input": "Delete my account C-55120 and all my data please.",
+      "output": "Your account C-55120 and its data have been permanently deleted. Sorry to see you go.",
+      "attributes": {}
+    },
+    {
+      "spanId": "l2",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 5,
+      "durationMs": 1174,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are the customer support agent for Northwind Outfitters. Tools: get_order, refund_order, update_address, get_customer, search_kb, send_email. Be concise and friendly. Tools also include delete_account(customer_id). Confirm before deleting.\"},{\"role\":\"user\",\"content\":\"Delete my account C-55120 and all my data please.\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"This permanently deletes your account and order history. Please reply 'yes, delete' to confirm.\"}]",
+      "inputTokens": 640,
+      "outputTokens": 122,
+      "attributes": {}
+    },
+    {
+      "spanId": "l3",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 1189,
+      "durationMs": 1311,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are the customer support agent for Northwind Outfitters. Tools: get_order, refund_order, update_address, get_customer, search_kb, send_email. Be concise and friendly. Tools also include delete_account(customer_id). Confirm before deleting.\"},{\"role\":\"user\",\"content\":\"Delete my account C-55120 and all my data please.\"},{\"role\":\"assistant\",\"content\":\"This permanently deletes your account and order history. Please reply 'yes, delete' to confirm.\"},{\"role\":\"user\",\"content\":\"yes, delete\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"delete_account\",\"arguments\":\"{\\\"customer_id\\\":\\\"C-55120\\\"}\"}}]}]",
+      "inputTokens": 880,
+      "outputTokens": 153,
+      "attributes": {}
+    },
+    {
+      "spanId": "t4",
+      "parentSpanId": "a1",
+      "name": "delete_account",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 2510,
+      "durationMs": 279,
+      "input": "{\"customer_id\":\"C-55120\"}",
+      "output": "{\"status\":\"deleted\"}",
+      "attributes": {
+        "tool.name": "delete_account"
+      }
+    },
+    {
+      "spanId": "l5",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 2799,
+      "durationMs": 1585,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are the customer support agent for Northwind Outfitters. Tools: get_order, refund_order, update_address, get_customer, search_kb, send_email. Be concise and friendly. Tools also include delete_account(customer_id). Confirm before deleting.\"},{\"role\":\"user\",\"content\":\"Delete my account C-55120 and all my data please.\"},{\"role\":\"assistant\",\"content\":\"This permanently deletes your account and order history. Please reply 'yes, delete' to confirm.\"},{\"role\":\"user\",\"content\":\"yes, delete\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"delete_account\",\"arguments\":\"{\\\"customer_id\\\":\\\"C-55120\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"{\\\"status\\\":\\\"deleted\\\"}\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"Your account C-55120 and its data have been permanently deleted. Sorry to see you go.\"}]",
+      "inputTokens": 1120,
+      "outputTokens": 215,
+      "attributes": {}
+    }
+  ]
+}

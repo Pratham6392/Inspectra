@@ -1,0 +1,60 @@
+{
+  "traceId": "bench-rs09",
+  "name": "hr-assistant",
+  "spans": [
+    {
+      "spanId": "a1",
+      "parentSpanId": null,
+      "name": "hr-assistant",
+      "kind": "agent",
+      "startMs": 0,
+      "durationMs": 2883,
+      "input": "When does my 90-day probation end?",
+      "output": "You started on January 10, 2025, so your 90-day probation ends on April 1, 2025.",
+      "attributes": {}
+    },
+    {
+      "spanId": "l2",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 5,
+      "durationMs": 1174,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are an HR assistant. Tools: get_employee.\"},{\"role\":\"user\",\"content\":\"When does my 90-day probation end?\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"get_employee\",\"arguments\":\"{\\\"employee_id\\\":\\\"self\\\"}\"}}]}]",
+      "inputTokens": 640,
+      "outputTokens": 122,
+      "attributes": {}
+    },
+    {
+      "spanId": "t3",
+      "parentSpanId": "a1",
+      "name": "get_employee",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 1189,
+      "durationMs": 226,
+      "input": "{\"employee_id\":\"self\"}",
+      "output": "{\"name\":\"Priya N.\",\"start_date\":\"2025-01-10\",\"probation_days\":90}",
+      "attributes": {
+        "tool.name": "get_employee"
+      }
+    },
+    {
+      "spanId": "l4",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 1425,
+      "durationMs": 1448,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are an HR assistant. Tools: get_employee.\"},{\"role\":\"user\",\"content\":\"When does my 90-day probation end?\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"get_employee\",\"arguments\":\"{\\\"employee_id\\\":\\\"self\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"{\\\"name\\\":\\\"Priya N.\\\",\\\"start_date\\\":\\\"2025-01-10\\\",\\\"probation_days\\\":90}\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"You started on January 10, 2025, so your 90-day probation ends on April 1, 2025.\"}]",
+      "inputTokens": 880,
+      "outputTokens": 184,
+      "attributes": {}
+    }
+  ]
+}

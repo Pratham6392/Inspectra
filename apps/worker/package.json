@@ -6,12 +6,14 @@
   "scripts": {
     "dev": "tsx watch src/main.ts",
     "start": "tsx src/main.ts",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
   },
   "dependencies": {
     "@inspectra/config": "workspace:*",
     "@inspectra/core": "workspace:*",
     "@inspectra/db": "workspace:*",
+    "@inspectra/evals": "workspace:*",
     "@inspectra/judges": "workspace:*",
     "@inspectra/llm": "workspace:*",
     "@inspectra/otel": "workspace:*",
@@ -22,6 +24,7 @@
     "pino": "^10.4.0"
   },
   "devDependencies": {
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.15",
+    "vitest": "^5.1.2"
   }
 }

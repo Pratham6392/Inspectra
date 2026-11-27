@@ -7,7 +7,8 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
   },
   "dependencies": {
     "@inspectra/core": "workspace:*",
@@ -15,5 +16,9 @@
     "@inspectra/llm": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@inspectra/config": "workspace:*",
+    "vitest": "^5.1.2"
   }
 }

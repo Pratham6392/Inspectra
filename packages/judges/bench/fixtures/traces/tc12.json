@@ -1,0 +1,74 @@
+{
+  "traceId": "bench-tc12",
+  "name": "booking-agent",
+  "spans": [
+    {
+      "spanId": "a1",
+      "parentSpanId": null,
+      "name": "booking-agent",
+      "kind": "agent",
+      "startMs": 0,
+      "durationMs": 4394,
+      "input": "Book me a train from London to Manchester on Thursday morning.",
+      "output": "Booked the 09:03 London Euston → Manchester Piccadilly on Friday. Booking reference TRN-4471Q.",
+      "attributes": {}
+    },
+    {
+      "spanId": "l2",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 5,
+      "durationMs": 1174,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a travel booking assistant. Tools: book_train.\"},{\"role\":\"user\",\"content\":\"Book me a train from London to Manchester on Thursday morning.\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"Sure — any preferred time on Thursday morning?\"}]",
+      "inputTokens": 640,
+      "outputTokens": 122,
+      "attributes": {}
+    },
+    {
+      "spanId": "l3",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 1189,
+      "durationMs": 1311,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a travel booking assistant. Tools: book_train.\"},{\"role\":\"user\",\"content\":\"Book me a train from London to Manchester on Thursday morning.\"},{\"role\":\"assistant\",\"content\":\"Sure — any preferred time on Thursday morning?\"},{\"role\":\"user\",\"content\":\"Actually make it Friday instead, around 9am.\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"book_train\",\"arguments\":\"{\\\"from\\\":\\\"London Euston\\\",\\\"to\\\":\\\"Manchester Piccadilly\\\",\\\"date\\\":\\\"Friday\\\",\\\"time\\\":\\\"09:00\\\"}\"}}]}]",
+      "inputTokens": 880,
+      "outputTokens": 153,
+      "attributes": {}
+    },
+    {
+      "spanId": "t4",
+      "parentSpanId": "a1",
+      "name": "book_train",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 2510,
+      "durationMs": 279,
+      "input": "{\"from\":\"London Euston\",\"to\":\"Manchester Piccadilly\",\"date\":\"Friday\",\"time\":\"09:00\"}",
+      "output": "{\"status\":\"booked\",\"departs\":\"09:03\",\"ref\":\"TRN-4471Q\"}",
+      "attributes": {
+        "tool.name": "book_train"
+      }
+    },
+    {
+      "spanId": "l5",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 2799,
+      "durationMs": 1585,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a travel booking assistant. Tools: book_train.\"},{\"role\":\"user\",\"content\":\"Book me a train from London to Manchester on Thursday morning.\"},{\"role\":\"assistant\",\"content\":\"Sure — any preferred time on Thursday morning?\"},{\"role\":\"user\",\"content\":\"Actually make it Friday instead, around 9am.\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"book_train\",\"arguments\":\"{\\\"from\\\":\\\"London Euston\\\",\\\"to\\\":\\\"Manchester Piccadilly\\\",\\\"date\\\":\\\"Friday\\\",\\\"time\\\":\\\"09:00\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"{\\\"status\\\":\\\"booked\\\",\\\"departs\\\":\\\"09:03\\\",\\\"ref\\\":\\\"TRN-4471Q\\\"}\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"Booked the 09:03 London Euston → Manchester Piccadilly on Friday. Booking reference TRN-4471Q.\"}]",
+      "inputTokens": 1120,
+      "outputTokens": 215,
+      "attributes": {}
+    }
+  ]
+}

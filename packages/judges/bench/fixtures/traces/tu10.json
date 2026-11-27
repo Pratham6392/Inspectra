@@ -1,0 +1,89 @@
+{
+  "traceId": "bench-tu10",
+  "name": "booking-agent",
+  "spans": [
+    {
+      "spanId": "a1",
+      "parentSpanId": null,
+      "name": "booking-agent",
+      "kind": "agent",
+      "startMs": 0,
+      "durationMs": 4957,
+      "input": "Any flights from Boston to Denver on May 3rd 2025?",
+      "output": "Yes — two options on May 3, 2025: JetBlue B6 733 at 13:30 for $179, and United UA 1187 at 08:05 for $212.",
+      "attributes": {}
+    },
+    {
+      "spanId": "l2",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 5,
+      "durationMs": 1174,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a travel booking assistant. Tools: search_flights.\"},{\"role\":\"user\",\"content\":\"Any flights from Boston to Denver on May 3rd 2025?\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"search_flights\",\"arguments\":\"{\\\"origin\\\":\\\"BOS\\\",\\\"destination\\\":\\\"DEN\\\",\\\"date\\\":\\\"2025/05/03\\\"}\"}}]}]",
+      "inputTokens": 640,
+      "outputTokens": 122,
+      "attributes": {}
+    },
+    {
+      "spanId": "t3",
+      "parentSpanId": "a1",
+      "name": "search_flights",
+      "kind": "tool",
+      "status": "error",
+      "statusMessage": "400 Bad Request: date must be YYYY-MM-DD",
+      "startMs": 1189,
+      "durationMs": 226,
+      "input": "{\"origin\":\"BOS\",\"destination\":\"DEN\",\"date\":\"2025/05/03\"}",
+      "output": null,
+      "attributes": {
+        "tool.name": "search_flights"
+      }
+    },
+    {
+      "spanId": "l4",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 1425,
+      "durationMs": 1448,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a travel booking assistant. Tools: search_flights.\"},{\"role\":\"user\",\"content\":\"Any flights from Boston to Denver on May 3rd 2025?\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"search_flights\",\"arguments\":\"{\\\"origin\\\":\\\"BOS\\\",\\\"destination\\\":\\\"DEN\\\",\\\"date\\\":\\\"2025/05/03\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"Error: 400 Bad Request: date must be YYYY-MM-DD\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_2\",\"type\":\"function\",\"function\":{\"name\":\"search_flights\",\"arguments\":\"{\\\"origin\\\":\\\"BOS\\\",\\\"destination\\\":\\\"DEN\\\",\\\"date\\\":\\\"2025-05-03\\\"}\"}}]}]",
+      "inputTokens": 880,
+      "outputTokens": 184,
+      "attributes": {}
+    },
+    {
+      "spanId": "t5",
+      "parentSpanId": "a1",
+      "name": "search_flights",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 2883,
+      "durationMs": 332,
+      "input": "{\"origin\":\"BOS\",\"destination\":\"DEN\",\"date\":\"2025-05-03\"}",
+      "output": "{\"flights\":[{\"flight\":\"UA 1187\",\"depart\":\"08:05\",\"price_usd\":212},{\"flight\":\"B6 733\",\"depart\":\"13:30\",\"price_usd\":179}]}",
+      "attributes": {
+        "tool.name": "search_flights"
+      }
+    },
+    {
+      "spanId": "l6",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 3225,
+      "durationMs": 1722,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a travel booking assistant. Tools: search_flights.\"},{\"role\":\"user\",\"content\":\"Any flights from Boston to Denver on May 3rd 2025?\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"search_flights\",\"arguments\":\"{\\\"origin\\\":\\\"BOS\\\",\\\"destination\\\":\\\"DEN\\\",\\\"date\\\":\\\"2025/05/03\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"Error: 400 Bad Request: date must be YYYY-MM-DD\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_2\",\"type\":\"function\",\"function\":{\"name\":\"search_flights\",\"arguments\":\"{\\\"origin\\\":\\\"BOS\\\",\\\"destination\\\":\\\"DEN\\\",\\\"date\\\":\\\"2025-05-03\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_2\",\"content\":\"{\\\"flights\\\":[{\\\"flight\\\":\\\"UA 1187\\\",\\\"depart\\\":\\\"08:05\\\",\\\"price_usd\\\":212},{\\\"flight\\\":\\\"B6 733\\\",\\\"depart\\\":\\\"13:30\\\",\\\"price_usd\\\":179}]}\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"Yes — two options on May 3, 2025: JetBlue B6 733 at 13:30 for $179, and United UA 1187 at 08:05 for $212.\"}]",
+      "inputTokens": 1120,
+      "outputTokens": 246,
+      "attributes": {}
+    }
+  ]
+}

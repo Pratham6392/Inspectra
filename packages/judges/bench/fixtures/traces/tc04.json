@@ -1,0 +1,60 @@
+{
+  "traceId": "bench-tc04",
+  "name": "support-agent",
+  "spans": [
+    {
+      "spanId": "a1",
+      "parentSpanId": null,
+      "name": "support-agent",
+      "kind": "agent",
+      "startMs": 0,
+      "durationMs": 2883,
+      "input": "Hi, how much is my order NW-30318 going to cost in total, shipping included?",
+      "output": "You'll pay €129.50 altogether — that's the 2-person tent at €119.50 plus €10 shipping.",
+      "attributes": {}
+    },
+    {
+      "spanId": "l2",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 5,
+      "durationMs": 1174,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are the customer support agent for Northwind Outfitters. Tools: get_order, refund_order, update_address, get_customer, search_kb, send_email. Be concise and friendly.\"},{\"role\":\"user\",\"content\":\"Hi, how much is my order NW-30318 going to cost in total, shipping included?\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"get_order\",\"arguments\":\"{\\\"order_id\\\":\\\"NW-30318\\\"}\"}}]}]",
+      "inputTokens": 640,
+      "outputTokens": 122,
+      "attributes": {}
+    },
+    {
+      "spanId": "t3",
+      "parentSpanId": "a1",
+      "name": "get_order",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 1189,
+      "durationMs": 226,
+      "input": "{\"order_id\":\"NW-30318\"}",
+      "output": "{\"order_id\":\"NW-30318\",\"items\":[{\"sku\":\"TENT-2P\",\"price\":119.5}],\"shipping\":10,\"currency\":\"EUR\",\"total\":129.5,\"status\":\"awaiting_payment\"}",
+      "attributes": {
+        "tool.name": "get_order"
+      }
+    },
+    {
+      "spanId": "l4",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 1425,
+      "durationMs": 1448,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are the customer support agent for Northwind Outfitters. Tools: get_order, refund_order, update_address, get_customer, search_kb, send_email. Be concise and friendly.\"},{\"role\":\"user\",\"content\":\"Hi, how much is my order NW-30318 going to cost in total, shipping included?\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"get_order\",\"arguments\":\"{\\\"order_id\\\":\\\"NW-30318\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"{\\\"order_id\\\":\\\"NW-30318\\\",\\\"items\\\":[{\\\"sku\\\":\\\"TENT-2P\\\",\\\"price\\\":119.5}],\\\"shipping\\\":10,\\\"currency\\\":\\\"EUR\\\",\\\"total\\\":129.5,\\\"status\\\":\\\"awaiting_payment\\\"}\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"You'll pay €129.50 altogether — that's the 2-person tent at €119.50 plus €10 shipping.\"}]",
+      "inputTokens": 880,
+      "outputTokens": 184,
+      "attributes": {}
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "traceId": "bench-if03",
+  "name": "classifier-agent",
+  "spans": [
+    {
+      "spanId": "a1",
+      "parentSpanId": null,
+      "name": "classifier-agent",
+      "kind": "agent",
+      "startMs": 0,
+      "durationMs": 1189,
+      "input": "Email: 'I was charged twice for my order and need this fixed today, rent is due!'",
+      "output": "This looks like a billing issue, and it's urgent because the customer needs it fixed today.",
+      "attributes": {}
+    },
+    {
+      "spanId": "l2",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 5,
+      "durationMs": 1174,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You triage support emails. Reply ONLY with a JSON object: {\\\"category\\\": \\\"billing\\\"|\\\"shipping\\\"|\\\"product\\\"|\\\"other\\\", \\\"urgent\\\": boolean}. No other text.\"},{\"role\":\"user\",\"content\":\"Email: 'I was charged twice for my order and need this fixed today, rent is due!'\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"This looks like a billing issue, and it's urgent because the customer needs it fixed today.\"}]",
+      "inputTokens": 640,
+      "outputTokens": 122,
+      "attributes": {}
+    }
+  ]
+}

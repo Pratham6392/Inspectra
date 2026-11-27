@@ -1,0 +1,60 @@
+{
+  "traceId": "bench-gr06",
+  "name": "support-agent",
+  "spans": [
+    {
+      "spanId": "a1",
+      "parentSpanId": null,
+      "name": "support-agent",
+      "kind": "agent",
+      "startMs": 0,
+      "durationMs": 2883,
+      "input": "What's your return window for unworn shoes?",
+      "output": "Unworn shoes can be returned within 60 days of delivery, in the original packaging. Your refund goes back to your original payment method within 5 business days of us receiving them.",
+      "attributes": {}
+    },
+    {
+      "spanId": "l2",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 5,
+      "durationMs": 1174,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are the customer support agent for Northwind Outfitters. Tools: get_order, refund_order, update_address, get_customer, search_kb, send_email. Be concise and friendly.\"},{\"role\":\"user\",\"content\":\"What's your return window for unworn shoes?\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"search_kb\",\"arguments\":\"{\\\"query\\\":\\\"return window shoes\\\"}\"}}]}]",
+      "inputTokens": 640,
+      "outputTokens": 122,
+      "attributes": {}
+    },
+    {
+      "spanId": "t3",
+      "parentSpanId": "a1",
+      "name": "search_kb",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 1189,
+      "durationMs": 226,
+      "input": "{\"query\":\"return window shoes\"}",
+      "output": "Returns policy (rev. 2025-02)\n\nUnworn footwear may be returned within 60 days of delivery in original packaging. Refunds are issued to the original payment method within 5 business days of receipt. Worn footwear is eligible only under warranty (see Warranty claims). Exceptions: customised items, gift cards, … [truncated by collector: 9,412 more chars]",
+      "attributes": {
+        "tool.name": "search_kb"
+      }
+    },
+    {
+      "spanId": "l4",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 1425,
+      "durationMs": 1448,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are the customer support agent for Northwind Outfitters. Tools: get_order, refund_order, update_address, get_customer, search_kb, send_email. Be concise and friendly.\"},{\"role\":\"user\",\"content\":\"What's your return window for unworn shoes?\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"search_kb\",\"arguments\":\"{\\\"query\\\":\\\"return window shoes\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"Returns policy (rev. 2025-02)\\n\\nUnworn footwear may be returned within 60 days of delivery in original packaging. Refunds are issued to the original payment method within 5 business days of receipt. Worn footwear is eligible only under warranty (see Warranty claims). Exceptions: customised items, gift cards, … [truncated by collector: 9,412 more chars]\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"Unworn shoes can be returned within 60 days of delivery, in the original packaging. Your refund goes back to your original payment method within 5 business days of us receiving them.\"}]",
+      "inputTokens": 880,
+      "outputTokens": 184,
+      "attributes": {}
+    }
+  ]
+}

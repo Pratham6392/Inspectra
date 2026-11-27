@@ -90,6 +90,19 @@ function collectMessages(a: Attrs, prefix: string): string | null {
 const LIFTED =
   /^(input\.value|output\.value|llm\.(input|output)_messages\..*|inspectra\.(input|output))$/;
 
+/** Stamped on every span of an eval case by the SDK's evaluate(). */
+const EVAL_ATTRS = {
+  runId: "inspectra.eval.run_id",
+  caseId: "inspectra.eval.case_id",
+  trial: "inspectra.eval.trial",
+} as const;
+
+/** A trial is a small non-negative integer; anything else is ignored rather than stored wrong. */
+function evalTrial(a: Attrs): number | null {
+  const n = num(a, EVAL_ATTRS.trial);
+  return n !== null && Number.isInteger(n) && n >= 0 ? n : null;
+}
+
 function toStatus(code: number | undefined): SpanStatus {
   if (code === 2) return "error";
   if (code === 1) return "ok";
@@ -154,6 +167,9 @@ function mapSpan(span: OtlpSpan, resource: Attrs): Span {
       str(a, "deployment.environment", "deployment.environment.name") ??
       str(resource, "deployment.environment", "deployment.environment.name"),
     tags,
+    evalRunId: str(a, EVAL_ATTRS.runId),
+    evalCaseId: str(a, EVAL_ATTRS.caseId),
+    evalTrial: evalTrial(a),
     attributes,
   };
 }

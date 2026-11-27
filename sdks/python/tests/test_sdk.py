@@ -7,21 +7,11 @@ from pathlib import Path
 from unittest import mock
 
 from opentelemetry import trace
-from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry.sdk.trace.export import SimpleSpanProcessor
-from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
 import inspectra
+from _otel import EXPORTER as _EXPORTER
 from inspectra import _client
-from inspectra._client import _ContextProcessor
 from inspectra._dotenv import load_dotenv
-
-# One global test provider: OpenTelemetry only allows setting it once per process.
-_EXPORTER = InMemorySpanExporter()
-_TEST_PROVIDER = TracerProvider()
-_TEST_PROVIDER.add_span_processor(_ContextProcessor())
-_TEST_PROVIDER.add_span_processor(SimpleSpanProcessor(_EXPORTER))
-trace.set_tracer_provider(_TEST_PROVIDER)
 
 
 class DotenvTests(unittest.TestCase):

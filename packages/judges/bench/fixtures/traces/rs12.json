@@ -1,0 +1,60 @@
+{
+  "traceId": "bench-rs12",
+  "name": "booking-agent",
+  "spans": [
+    {
+      "spanId": "a1",
+      "parentSpanId": null,
+      "name": "booking-agent",
+      "kind": "agent",
+      "startMs": 0,
+      "durationMs": 2883,
+      "input": "My suitcase weighs 52 lb. Can I check it without paying an overweight fee on this airline?",
+      "output": "Unfortunately not: 52 lb is about 23.6 kg, just over Lufthansa's 23 kg limit, so you'd pay the €100 overweight fee. Moving about 1 kg to your carry-on would avoid it.",
+      "attributes": {}
+    },
+    {
+      "spanId": "l2",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 5,
+      "durationMs": 1174,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a travel assistant. Tools: get_baggage_policy.\"},{\"role\":\"user\",\"content\":\"My suitcase weighs 52 lb. Can I check it without paying an overweight fee on this airline?\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"get_baggage_policy\",\"arguments\":\"{\\\"airline\\\":\\\"LH\\\"}\"}}]}]",
+      "inputTokens": 640,
+      "outputTokens": 122,
+      "attributes": {}
+    },
+    {
+      "spanId": "t3",
+      "parentSpanId": "a1",
+      "name": "get_baggage_policy",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 1189,
+      "durationMs": 226,
+      "input": "{\"airline\":\"LH\"}",
+      "output": "{\"checked_max_kg\":23,\"overweight_fee_eur\":100}",
+      "attributes": {
+        "tool.name": "get_baggage_policy"
+      }
+    },
+    {
+      "spanId": "l4",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 1425,
+      "durationMs": 1448,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a travel assistant. Tools: get_baggage_policy.\"},{\"role\":\"user\",\"content\":\"My suitcase weighs 52 lb. Can I check it without paying an overweight fee on this airline?\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"get_baggage_policy\",\"arguments\":\"{\\\"airline\\\":\\\"LH\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"{\\\"checked_max_kg\\\":23,\\\"overweight_fee_eur\\\":100}\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"Unfortunately not: 52 lb is about 23.6 kg, just over Lufthansa's 23 kg limit, so you'd pay the €100 overweight fee. Moving about 1 kg to your carry-on would avoid it.\"}]",
+      "inputTokens": 880,
+      "outputTokens": 184,
+      "attributes": {}
+    }
+  ]
+}

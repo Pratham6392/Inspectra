@@ -11,7 +11,7 @@ export interface WorkerContext {
   db: Database;
   traces: TraceStore;
   queues: JobQueues;
-  /** Null when no Gemini key is configured: tracing still works, AI features pause. */
+  /** Null when the LLM provider is not configured: tracing still works, AI features pause. */
   llm: LlmClient | null;
   logger: Logger;
 }

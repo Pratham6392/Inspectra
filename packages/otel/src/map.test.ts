@@ -29,6 +29,9 @@ function encodeSample(): Buffer {
                   kv("input.value", { stringValue: "Where is my order?" }),
                   kv("session.id", { stringValue: "sess-1" }),
                   kv("tag.tags", { arrayValue: { values: [{ stringValue: "beta" }] } }),
+                  kv("inspectra.eval.run_id", { stringValue: "run_1" }),
+                  kv("inspectra.eval.case_id", { stringValue: "case-7" }),
+                  kv("inspectra.eval.trial", { intValue: 2 }),
                 ],
                 status: { code: 1 },
               },
@@ -78,6 +81,14 @@ describe("OTLP protobuf decoding and mapping", () => {
     expect(root?.sessionId).toBe("sess-1");
     expect(root?.environment).toBe("prod");
     expect(root?.tags).toEqual(["beta"]);
+  });
+
+  it("reads the eval context stamped by evaluate(), and leaves production spans null", () => {
+    expect(root?.evalRunId).toBe("run_1");
+    expect(root?.evalCaseId).toBe("case-7");
+    expect(root?.evalTrial).toBe(2);
+    expect(child?.evalRunId).toBeNull();
+    expect(child?.evalTrial).toBeNull();
   });
 
   it("maps LLM model, tokens, cost, messages and errors", () => {

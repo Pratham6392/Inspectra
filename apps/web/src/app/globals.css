@@ -133,6 +133,7 @@ h3 {
 
 @media (prefers-reduced-motion: reduce) {
   * {
+    /* biome-ignore lint/complexity/noImportantStyles: reduced-motion must override every component transition */
     transition: none !important;
   }
 }

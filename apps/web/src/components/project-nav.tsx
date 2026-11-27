@@ -7,6 +7,8 @@ const ITEMS = [
   { href: "traces", label: "Traces" },
   { href: "judges", label: "Judges" },
   { href: "patterns", label: "Patterns" },
+  { href: "datasets", label: "Datasets" },
+  { href: "evals", label: "Evals" },
   { href: "settings", label: "Settings" },
 ];
 

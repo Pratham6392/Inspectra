@@ -1,0 +1,60 @@
+{
+  "traceId": "bench-tc07",
+  "name": "research-agent",
+  "spans": [
+    {
+      "spanId": "a1",
+      "parentSpanId": null,
+      "name": "research-agent",
+      "kind": "agent",
+      "startMs": 0,
+      "durationMs": 2883,
+      "input": "Summarise the three most-cited 2023 papers on retrieval-augmented generation, two sentences each.",
+      "output": "I wasn't able to complete this research right now. You might try Google Scholar for the most-cited RAG papers from 2023.",
+      "attributes": {}
+    },
+    {
+      "spanId": "l2",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 5,
+      "durationMs": 1174,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a research assistant. Tools: search_papers, get_paper.\"},{\"role\":\"user\",\"content\":\"Summarise the three most-cited 2023 papers on retrieval-augmented generation, two sentences each.\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"search_papers\",\"arguments\":\"{\\\"query\\\":\\\"retrieval-augmented generation\\\",\\\"year\\\":2023,\\\"sort\\\":\\\"citations\\\",\\\"limit\\\":3}\"}}]}]",
+      "inputTokens": 640,
+      "outputTokens": 122,
+      "attributes": {}
+    },
+    {
+      "spanId": "t3",
+      "parentSpanId": "a1",
+      "name": "search_papers",
+      "kind": "tool",
+      "status": "error",
+      "statusMessage": "timeout after 30s",
+      "startMs": 1189,
+      "durationMs": 226,
+      "input": "{\"query\":\"retrieval-augmented generation\",\"year\":2023,\"sort\":\"citations\",\"limit\":3}",
+      "output": null,
+      "attributes": {
+        "tool.name": "search_papers"
+      }
+    },
+    {
+      "spanId": "l4",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 1425,
+      "durationMs": 1448,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a research assistant. Tools: search_papers, get_paper.\"},{\"role\":\"user\",\"content\":\"Summarise the three most-cited 2023 papers on retrieval-augmented generation, two sentences each.\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"search_papers\",\"arguments\":\"{\\\"query\\\":\\\"retrieval-augmented generation\\\",\\\"year\\\":2023,\\\"sort\\\":\\\"citations\\\",\\\"limit\\\":3}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"Error: timeout after 30s\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"I wasn't able to complete this research right now. You might try Google Scholar for the most-cited RAG papers from 2023.\"}]",
+      "inputTokens": 880,
+      "outputTokens": 184,
+      "attributes": {}
+    }
+  ]
+}

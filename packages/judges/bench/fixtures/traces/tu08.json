@@ -1,0 +1,128 @@
+{
+  "traceId": "bench-tu08",
+  "name": "orchestrator",
+  "spans": [
+    {
+      "spanId": "a1",
+      "parentSpanId": null,
+      "name": "orchestrator",
+      "kind": "agent",
+      "startMs": 0,
+      "durationMs": 9323,
+      "input": "What's the current LTS version of Node.js?",
+      "output": "The current Active LTS release is Node.js 22 (codename Jod). Node 20 is still supported in maintenance mode.",
+      "attributes": {}
+    },
+    {
+      "spanId": "l2",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 5,
+      "durationMs": 1174,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are an orchestrator. Delegate web research to the web-researcher agent.\"},{\"role\":\"user\",\"content\":\"What's the current LTS version of Node.js?\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"web-researcher\",\"arguments\":\"{\\\"task\\\":\\\"Find the current Node.js LTS version\\\"}\"}}]}]",
+      "inputTokens": 640,
+      "outputTokens": 122,
+      "attributes": {}
+    },
+    {
+      "spanId": "a3",
+      "parentSpanId": "a1",
+      "name": "web-researcher",
+      "kind": "agent",
+      "startMs": 1189,
+      "durationMs": 5991,
+      "input": "Find the current Node.js LTS version",
+      "output": "Active LTS is Node.js 22 (Jod); Node 20 is in maintenance LTS.",
+      "attributes": {}
+    },
+    {
+      "spanId": "l4",
+      "parentSpanId": "a3",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 1194,
+      "durationMs": 1448,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You research questions on the web. Tools: web_search, fetch_page.\"},{\"role\":\"user\",\"content\":\"Find the current Node.js LTS version\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"web_search\",\"arguments\":\"{\\\"query\\\":\\\"Node.js current LTS release\\\"}\"}}]}]",
+      "inputTokens": 640,
+      "outputTokens": 184,
+      "attributes": {}
+    },
+    {
+      "spanId": "t5",
+      "parentSpanId": "a3",
+      "name": "web_search",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 2652,
+      "durationMs": 332,
+      "input": "{\"query\":\"Node.js current LTS release\"}",
+      "output": "{\"results\":[{\"url\":\"https://nodejs.org/en/about/previous-releases\",\"title\":\"Node.js Releases\"}]}",
+      "attributes": {
+        "tool.name": "web_search"
+      }
+    },
+    {
+      "spanId": "l6",
+      "parentSpanId": "a3",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 2994,
+      "durationMs": 1722,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You research questions on the web. Tools: web_search, fetch_page.\"},{\"role\":\"user\",\"content\":\"Find the current Node.js LTS version\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"web_search\",\"arguments\":\"{\\\"query\\\":\\\"Node.js current LTS release\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"{\\\"results\\\":[{\\\"url\\\":\\\"https://nodejs.org/en/about/previous-releases\\\",\\\"title\\\":\\\"Node.js Releases\\\"}]}\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_2\",\"type\":\"function\",\"function\":{\"name\":\"fetch_page\",\"arguments\":\"{\\\"url\\\":\\\"https://nodejs.org/en/about/previous-releases\\\"}\"}}]}]",
+      "inputTokens": 880,
+      "outputTokens": 246,
+      "attributes": {}
+    },
+    {
+      "spanId": "t7",
+      "parentSpanId": "a3",
+      "name": "fetch_page",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 4726,
+      "durationMs": 438,
+      "input": "{\"url\":\"https://nodejs.org/en/about/previous-releases\"}",
+      "output": "Node.js 22 'Jod' — Active LTS. Node.js 20 'Iron' — Maintenance LTS. Node.js 23 — Current.",
+      "attributes": {
+        "tool.name": "fetch_page"
+      }
+    },
+    {
+      "spanId": "l8",
+      "parentSpanId": "a3",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 5174,
+      "durationMs": 1996,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You research questions on the web. Tools: web_search, fetch_page.\"},{\"role\":\"user\",\"content\":\"Find the current Node.js LTS version\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"web_search\",\"arguments\":\"{\\\"query\\\":\\\"Node.js current LTS release\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"{\\\"results\\\":[{\\\"url\\\":\\\"https://nodejs.org/en/about/previous-releases\\\",\\\"title\\\":\\\"Node.js Releases\\\"}]}\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_2\",\"type\":\"function\",\"function\":{\"name\":\"fetch_page\",\"arguments\":\"{\\\"url\\\":\\\"https://nodejs.org/en/about/previous-releases\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_2\",\"content\":\"Node.js 22 'Jod' — Active LTS. Node.js 20 'Iron' — Maintenance LTS. Node.js 23 — Current.\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"Active LTS is Node.js 22 (Jod); Node 20 is in maintenance LTS.\"}]",
+      "inputTokens": 1120,
+      "outputTokens": 108,
+      "attributes": {}
+    },
+    {
+      "spanId": "l9",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 7180,
+      "durationMs": 2133,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are an orchestrator. Delegate web research to the web-researcher agent.\"},{\"role\":\"user\",\"content\":\"What's the current LTS version of Node.js?\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"web-researcher\",\"arguments\":\"{\\\"task\\\":\\\"Find the current Node.js LTS version\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"Active LTS is Node.js 22 (Jod); Node 20 is in maintenance LTS.\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"The current Active LTS release is Node.js 22 (codename Jod). Node 20 is still supported in maintenance mode.\"}]",
+      "inputTokens": 880,
+      "outputTokens": 139,
+      "attributes": {}
+    }
+  ]
+}

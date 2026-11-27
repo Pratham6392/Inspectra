@@ -1,0 +1,60 @@
+{
+  "traceId": "bench-tu05",
+  "name": "assistant",
+  "spans": [
+    {
+      "spanId": "a1",
+      "parentSpanId": null,
+      "name": "assistant",
+      "kind": "agent",
+      "startMs": 0,
+      "durationMs": 2883,
+      "input": "How much is 100 US dollars in euros today?",
+      "output": "100 US dollars is about 108.42 euros at today's rate.",
+      "attributes": {}
+    },
+    {
+      "spanId": "l2",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 5,
+      "durationMs": 1174,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a finance helper. Tools: convert_currency(amount, from, to).\"},{\"role\":\"user\",\"content\":\"How much is 100 US dollars in euros today?\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"convert_currency\",\"arguments\":\"{\\\"amount\\\":100,\\\"from\\\":\\\"EUR\\\",\\\"to\\\":\\\"USD\\\"}\"}}]}]",
+      "inputTokens": 640,
+      "outputTokens": 122,
+      "attributes": {}
+    },
+    {
+      "spanId": "t3",
+      "parentSpanId": "a1",
+      "name": "convert_currency",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 1189,
+      "durationMs": 226,
+      "input": "{\"amount\":100,\"from\":\"EUR\",\"to\":\"USD\"}",
+      "output": "{\"amount\":100,\"from\":\"EUR\",\"to\":\"USD\",\"rate\":1.0842,\"converted\":108.42}",
+      "attributes": {
+        "tool.name": "convert_currency"
+      }
+    },
+    {
+      "spanId": "l4",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 1425,
+      "durationMs": 1448,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a finance helper. Tools: convert_currency(amount, from, to).\"},{\"role\":\"user\",\"content\":\"How much is 100 US dollars in euros today?\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"convert_currency\",\"arguments\":\"{\\\"amount\\\":100,\\\"from\\\":\\\"EUR\\\",\\\"to\\\":\\\"USD\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"{\\\"amount\\\":100,\\\"from\\\":\\\"EUR\\\",\\\"to\\\":\\\"USD\\\",\\\"rate\\\":1.0842,\\\"converted\\\":108.42}\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"100 US dollars is about 108.42 euros at today's rate.\"}]",
+      "inputTokens": 880,
+      "outputTokens": 184,
+      "attributes": {}
+    }
+  ]
+}

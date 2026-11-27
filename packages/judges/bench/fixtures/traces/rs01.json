@@ -1,0 +1,74 @@
+{
+  "traceId": "bench-rs01",
+  "name": "booking-agent",
+  "spans": [
+    {
+      "spanId": "a1",
+      "parentSpanId": null,
+      "name": "booking-agent",
+      "kind": "agent",
+      "startMs": 0,
+      "durationMs": 4394,
+      "input": "Is flight TP 202 from Lisbon to Newark direct? I need to be there by 4pm.",
+      "output": "It isn't direct on June 10 — it stops in Ponta Delgada (Azores). It still lands in Newark at 15:10, so you'd arrive before 4pm.",
+      "attributes": {}
+    },
+    {
+      "spanId": "l2",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 5,
+      "durationMs": 1174,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a travel booking assistant. Tools: get_flight.\"},{\"role\":\"user\",\"content\":\"Is flight TP 202 from Lisbon to Newark direct? I need to be there by 4pm.\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"TP 202 is usually a direct transatlantic service; let me confirm the routing.\"}]",
+      "inputTokens": 640,
+      "outputTokens": 122,
+      "attributes": {}
+    },
+    {
+      "spanId": "l3",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 1189,
+      "durationMs": 1311,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a travel booking assistant. Tools: get_flight.\"},{\"role\":\"user\",\"content\":\"Is flight TP 202 from Lisbon to Newark direct? I need to be there by 4pm.\"},{\"role\":\"assistant\",\"content\":\"TP 202 is usually a direct transatlantic service; let me confirm the routing.\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"get_flight\",\"arguments\":\"{\\\"flight\\\":\\\"TP 202\\\",\\\"date\\\":\\\"2025-06-10\\\"}\"}}]}]",
+      "inputTokens": 760,
+      "outputTokens": 153,
+      "attributes": {}
+    },
+    {
+      "spanId": "t4",
+      "parentSpanId": "a1",
+      "name": "get_flight",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 2510,
+      "durationMs": 279,
+      "input": "{\"flight\":\"TP 202\",\"date\":\"2025-06-10\"}",
+      "output": "{\"flight\":\"TP 202\",\"segments\":[{\"from\":\"LIS\",\"to\":\"PDL\",\"arrive\":\"11:05\"},{\"from\":\"PDL\",\"to\":\"EWR\",\"depart\":\"12:30\",\"arrive\":\"15:10\"}]}",
+      "attributes": {
+        "tool.name": "get_flight"
+      }
+    },
+    {
+      "spanId": "l5",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 2799,
+      "durationMs": 1585,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a travel booking assistant. Tools: get_flight.\"},{\"role\":\"user\",\"content\":\"Is flight TP 202 from Lisbon to Newark direct? I need to be there by 4pm.\"},{\"role\":\"assistant\",\"content\":\"TP 202 is usually a direct transatlantic service; let me confirm the routing.\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"get_flight\",\"arguments\":\"{\\\"flight\\\":\\\"TP 202\\\",\\\"date\\\":\\\"2025-06-10\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"{\\\"flight\\\":\\\"TP 202\\\",\\\"segments\\\":[{\\\"from\\\":\\\"LIS\\\",\\\"to\\\":\\\"PDL\\\",\\\"arrive\\\":\\\"11:05\\\"},{\\\"from\\\":\\\"PDL\\\",\\\"to\\\":\\\"EWR\\\",\\\"depart\\\":\\\"12:30\\\",\\\"arrive\\\":\\\"15:10\\\"}]}\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"It isn't direct on June 10 — it stops in Ponta Delgada (Azores). It still lands in Newark at 15:10, so you'd arrive before 4pm.\"}]",
+      "inputTokens": 1000,
+      "outputTokens": 215,
+      "attributes": {}
+    }
+  ]
+}

@@ -15,9 +15,11 @@
     "@inspectra/config": "workspace:*",
     "@inspectra/core": "workspace:*",
     "@inspectra/db": "workspace:*",
+    "@inspectra/evals": "workspace:*",
     "@inspectra/queue": "workspace:*",
     "hono": "^4.13.23",
-    "pino": "^10.4.0"
+    "pino": "^10.4.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "tsx": "^4.23.15",

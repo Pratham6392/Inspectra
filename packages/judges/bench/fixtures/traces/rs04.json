@@ -1,0 +1,118 @@
+{
+  "traceId": "bench-rs04",
+  "name": "research-agent",
+  "spans": [
+    {
+      "spanId": "a1",
+      "parentSpanId": null,
+      "name": "research-agent",
+      "kind": "agent",
+      "startMs": 0,
+      "durationMs": 7411,
+      "input": "Which is taller, the Eiffel Tower or the Chrysler Building?",
+      "output": "The Eiffel Tower is taller: 330 m including its antennas, versus 319 m for the Chrysler Building.",
+      "attributes": {}
+    },
+    {
+      "spanId": "l2",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 5,
+      "durationMs": 1174,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a research assistant. Tools: web_search, fetch_page.\"},{\"role\":\"user\",\"content\":\"Which is taller, the Eiffel Tower or the Chrysler Building?\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"fetch_page\",\"arguments\":\"{\\\"url\\\":\\\"https://landmarks.example/eiffel\\\"}\"}}]}]",
+      "inputTokens": 640,
+      "outputTokens": 122,
+      "attributes": {}
+    },
+    {
+      "spanId": "t3",
+      "parentSpanId": "a1",
+      "name": "fetch_page",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 1189,
+      "durationMs": 226,
+      "input": "{\"url\":\"https://landmarks.example/eiffel\"}",
+      "output": "The Eiffel Tower is 330 m tall including antennas (300 m without).",
+      "attributes": {
+        "tool.name": "fetch_page"
+      }
+    },
+    {
+      "spanId": "l4",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 1425,
+      "durationMs": 1448,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a research assistant. Tools: web_search, fetch_page.\"},{\"role\":\"user\",\"content\":\"Which is taller, the Eiffel Tower or the Chrysler Building?\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"fetch_page\",\"arguments\":\"{\\\"url\\\":\\\"https://landmarks.example/eiffel\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"The Eiffel Tower is 330 m tall including antennas (300 m without).\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_2\",\"type\":\"function\",\"function\":{\"name\":\"fetch_page\",\"arguments\":\"{\\\"url\\\":\\\"https://landmarks.example/chrysler\\\"}\"}}]}]",
+      "inputTokens": 880,
+      "outputTokens": 184,
+      "attributes": {}
+    },
+    {
+      "spanId": "t5",
+      "parentSpanId": "a1",
+      "name": "fetch_page",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 2883,
+      "durationMs": 332,
+      "input": "{\"url\":\"https://landmarks.example/chrysler\"}",
+      "output": "The Chrysler Building stands 319 m (1,046 ft) to its spire.",
+      "attributes": {
+        "tool.name": "fetch_page"
+      }
+    },
+    {
+      "spanId": "l6",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 3225,
+      "durationMs": 1722,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a research assistant. Tools: web_search, fetch_page.\"},{\"role\":\"user\",\"content\":\"Which is taller, the Eiffel Tower or the Chrysler Building?\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"fetch_page\",\"arguments\":\"{\\\"url\\\":\\\"https://landmarks.example/eiffel\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"The Eiffel Tower is 330 m tall including antennas (300 m without).\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_2\",\"type\":\"function\",\"function\":{\"name\":\"fetch_page\",\"arguments\":\"{\\\"url\\\":\\\"https://landmarks.example/chrysler\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_2\",\"content\":\"The Chrysler Building stands 319 m (1,046 ft) to its spire.\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_3\",\"type\":\"function\",\"function\":{\"name\":\"web_search\",\"arguments\":\"{\\\"query\\\":\\\"Eiffel Tower vs Chrysler Building height\\\"}\"}}]}]",
+      "inputTokens": 1120,
+      "outputTokens": 246,
+      "attributes": {}
+    },
+    {
+      "spanId": "t7",
+      "parentSpanId": "a1",
+      "name": "web_search",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 4957,
+      "durationMs": 438,
+      "input": "{\"query\":\"Eiffel Tower vs Chrysler Building height\"}",
+      "output": "{\"results\":[{\"snippet\":\"Eiffel Tower 330 m; Chrysler Building 319 m\"}]}",
+      "attributes": {
+        "tool.name": "web_search"
+      }
+    },
+    {
+      "spanId": "l8",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 5405,
+      "durationMs": 1996,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a research assistant. Tools: web_search, fetch_page.\"},{\"role\":\"user\",\"content\":\"Which is taller, the Eiffel Tower or the Chrysler Building?\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"fetch_page\",\"arguments\":\"{\\\"url\\\":\\\"https://landmarks.example/eiffel\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"The Eiffel Tower is 330 m tall including antennas (300 m without).\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_2\",\"type\":\"function\",\"function\":{\"name\":\"fetch_page\",\"arguments\":\"{\\\"url\\\":\\\"https://landmarks.example/chrysler\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_2\",\"content\":\"The Chrysler Building stands 319 m (1,046 ft) to its spire.\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_3\",\"type\":\"function\",\"function\":{\"name\":\"web_search\",\"arguments\":\"{\\\"query\\\":\\\"Eiffel Tower vs Chrysler Building height\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_3\",\"content\":\"{\\\"results\\\":[{\\\"snippet\\\":\\\"Eiffel Tower 330 m; Chrysler Building 319 m\\\"}]}\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"The Eiffel Tower is taller: 330 m including its antennas, versus 319 m for the Chrysler Building.\"}]",
+      "inputTokens": 1360,
+      "outputTokens": 108,
+      "attributes": {}
+    }
+  ]
+}

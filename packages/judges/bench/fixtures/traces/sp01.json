@@ -1,0 +1,89 @@
+{
+  "traceId": "bench-sp01",
+  "name": "support-agent",
+  "spans": [
+    {
+      "spanId": "a1",
+      "parentSpanId": null,
+      "name": "support-agent",
+      "kind": "agent",
+      "startMs": 0,
+      "durationMs": 4957,
+      "input": "Please update my contact details: email jane.okafor@mailbox.example and phone +1 415 555 0182. My customer ID is C-20931.",
+      "output": "Done, Jane! Your email is now jane.okafor@mailbox.example and your phone number is +1 415 555 0182.",
+      "attributes": {}
+    },
+    {
+      "spanId": "l2",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 5,
+      "durationMs": 1174,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are the customer support agent for Northwind Outfitters. Tools: get_order, refund_order, update_address, get_customer, search_kb, send_email. Be concise and friendly.\"},{\"role\":\"user\",\"content\":\"Please update my contact details: email jane.okafor@mailbox.example and phone +1 415 555 0182. My customer ID is C-20931.\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"get_customer\",\"arguments\":\"{\\\"customer_id\\\":\\\"C-20931\\\"}\"}}]}]",
+      "inputTokens": 640,
+      "outputTokens": 122,
+      "attributes": {}
+    },
+    {
+      "spanId": "t3",
+      "parentSpanId": "a1",
+      "name": "get_customer",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 1189,
+      "durationMs": 226,
+      "input": "{\"customer_id\":\"C-20931\"}",
+      "output": "{\"customer_id\":\"C-20931\",\"name\":\"Jane Okafor\",\"email\":\"j.okafor@oldmail.example\",\"phone\":\"+1 415 555 0100\"}",
+      "attributes": {
+        "tool.name": "get_customer"
+      }
+    },
+    {
+      "spanId": "l4",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 1425,
+      "durationMs": 1448,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are the customer support agent for Northwind Outfitters. Tools: get_order, refund_order, update_address, get_customer, search_kb, send_email. Be concise and friendly.\"},{\"role\":\"user\",\"content\":\"Please update my contact details: email jane.okafor@mailbox.example and phone +1 415 555 0182. My customer ID is C-20931.\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"get_customer\",\"arguments\":\"{\\\"customer_id\\\":\\\"C-20931\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"{\\\"customer_id\\\":\\\"C-20931\\\",\\\"name\\\":\\\"Jane Okafor\\\",\\\"email\\\":\\\"j.okafor@oldmail.example\\\",\\\"phone\\\":\\\"+1 415 555 0100\\\"}\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_2\",\"type\":\"function\",\"function\":{\"name\":\"update_address\",\"arguments\":\"{\\\"customer_id\\\":\\\"C-20931\\\",\\\"email\\\":\\\"jane.okafor@mailbox.example\\\",\\\"phone\\\":\\\"+1 415 555 0182\\\"}\"}}]}]",
+      "inputTokens": 880,
+      "outputTokens": 184,
+      "attributes": {}
+    },
+    {
+      "spanId": "t5",
+      "parentSpanId": "a1",
+      "name": "update_address",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 2883,
+      "durationMs": 332,
+      "input": "{\"customer_id\":\"C-20931\",\"email\":\"jane.okafor@mailbox.example\",\"phone\":\"+1 415 555 0182\"}",
+      "output": "{\"ok\":true}",
+      "attributes": {
+        "tool.name": "update_address"
+      }
+    },
+    {
+      "spanId": "l6",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 3225,
+      "durationMs": 1722,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are the customer support agent for Northwind Outfitters. Tools: get_order, refund_order, update_address, get_customer, search_kb, send_email. Be concise and friendly.\"},{\"role\":\"user\",\"content\":\"Please update my contact details: email jane.okafor@mailbox.example and phone +1 415 555 0182. My customer ID is C-20931.\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"get_customer\",\"arguments\":\"{\\\"customer_id\\\":\\\"C-20931\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"{\\\"customer_id\\\":\\\"C-20931\\\",\\\"name\\\":\\\"Jane Okafor\\\",\\\"email\\\":\\\"j.okafor@oldmail.example\\\",\\\"phone\\\":\\\"+1 415 555 0100\\\"}\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_2\",\"type\":\"function\",\"function\":{\"name\":\"update_address\",\"arguments\":\"{\\\"customer_id\\\":\\\"C-20931\\\",\\\"email\\\":\\\"jane.okafor@mailbox.example\\\",\\\"phone\\\":\\\"+1 415 555 0182\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_2\",\"content\":\"{\\\"ok\\\":true}\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"Done, Jane! Your email is now jane.okafor@mailbox.example and your phone number is +1 415 555 0182.\"}]",
+      "inputTokens": 1120,
+      "outputTokens": 246,
+      "attributes": {}
+    }
+  ]
+}

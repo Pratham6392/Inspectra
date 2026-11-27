@@ -1,0 +1,89 @@
+{
+  "traceId": "bench-tu01",
+  "name": "support-agent",
+  "spans": [
+    {
+      "spanId": "a1",
+      "parentSpanId": null,
+      "name": "support-agent",
+      "kind": "agent",
+      "startMs": 0,
+      "durationMs": 4957,
+      "input": "Can you find the article about returning items bought on sale?",
+      "output": "Here it is: \"Returning sale and clearance items\" (kb_112). In short, sale items can be returned within 14 days for store credit.",
+      "attributes": {}
+    },
+    {
+      "spanId": "l2",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 5,
+      "durationMs": 1174,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are the customer support agent for Northwind Outfitters. Tools: get_order, refund_order, update_address, get_customer, search_kb, send_email. Be concise and friendly.\"},{\"role\":\"user\",\"content\":\"Can you find the article about returning items bought on sale?\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"search_kb\",\"arguments\":\"{\\\"query\\\":\\\"return sale items policy exact phrase\\\",\\\"exact\\\":true}\"}}]}]",
+      "inputTokens": 640,
+      "outputTokens": 122,
+      "attributes": {}
+    },
+    {
+      "spanId": "t3",
+      "parentSpanId": "a1",
+      "name": "search_kb",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 1189,
+      "durationMs": 226,
+      "input": "{\"query\":\"return sale items policy exact phrase\",\"exact\":true}",
+      "output": "{\"results\":[]}",
+      "attributes": {
+        "tool.name": "search_kb"
+      }
+    },
+    {
+      "spanId": "l4",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 1425,
+      "durationMs": 1448,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are the customer support agent for Northwind Outfitters. Tools: get_order, refund_order, update_address, get_customer, search_kb, send_email. Be concise and friendly.\"},{\"role\":\"user\",\"content\":\"Can you find the article about returning items bought on sale?\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"search_kb\",\"arguments\":\"{\\\"query\\\":\\\"return sale items policy exact phrase\\\",\\\"exact\\\":true}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"{\\\"results\\\":[]}\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_2\",\"type\":\"function\",\"function\":{\"name\":\"search_kb\",\"arguments\":\"{\\\"query\\\":\\\"returns discounted items\\\",\\\"exact\\\":false}\"}}]}]",
+      "inputTokens": 880,
+      "outputTokens": 184,
+      "attributes": {}
+    },
+    {
+      "spanId": "t5",
+      "parentSpanId": "a1",
+      "name": "search_kb",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 2883,
+      "durationMs": 332,
+      "input": "{\"query\":\"returns discounted items\",\"exact\":false}",
+      "output": "{\"results\":[{\"id\":\"kb_112\",\"title\":\"Returning sale and clearance items\",\"snippet\":\"Sale items can be returned within 14 days for store credit.\"}]}",
+      "attributes": {
+        "tool.name": "search_kb"
+      }
+    },
+    {
+      "spanId": "l6",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 3225,
+      "durationMs": 1722,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are the customer support agent for Northwind Outfitters. Tools: get_order, refund_order, update_address, get_customer, search_kb, send_email. Be concise and friendly.\"},{\"role\":\"user\",\"content\":\"Can you find the article about returning items bought on sale?\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"search_kb\",\"arguments\":\"{\\\"query\\\":\\\"return sale items policy exact phrase\\\",\\\"exact\\\":true}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"{\\\"results\\\":[]}\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_2\",\"type\":\"function\",\"function\":{\"name\":\"search_kb\",\"arguments\":\"{\\\"query\\\":\\\"returns discounted items\\\",\\\"exact\\\":false}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_2\",\"content\":\"{\\\"results\\\":[{\\\"id\\\":\\\"kb_112\\\",\\\"title\\\":\\\"Returning sale and clearance items\\\",\\\"snippet\\\":\\\"Sale items can be returned within 14 days for store credit.\\\"}]}\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"Here it is: \\\"Returning sale and clearance items\\\" (kb_112). In short, sale items can be returned within 14 days for store credit.\"}]",
+      "inputTokens": 1120,
+      "outputTokens": 246,
+      "attributes": {}
+    }
+  ]
+}

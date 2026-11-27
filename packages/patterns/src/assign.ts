@@ -33,9 +33,15 @@ export type AssignResult =
   | { status: "attached" | "created"; patternId: string }
   | { status: "skipped"; reason: string };
 
+const skipped = (reason: string): AssignResult => ({ status: "skipped", reason });
+
 /**
  * Embedding shortlist, then an LLM decision. Idempotent: a finding that
  * already belongs to a pattern is skipped.
+ *
+ * The checks run twice: once up front to avoid LLM work, and again inside the write
+ * transaction with the finding row locked, because a re-judge or a parallel job can change
+ * the finding during the seconds the embedding and decision take.
  */
 export async function assignPattern(
   deps: AssignPatternDeps,
@@ -49,15 +55,9 @@ export async function assignPattern(
     .from(findings)
     .where(and(eq(findings.projectId, scope.projectId), eq(findings.id, findingId)))
     .limit(1);
-  if (!finding) return { status: "skipped", reason: "finding not found" };
-  if (!finding.failed) return { status: "skipped", reason: "finding passed" };
-
-  const [existingHit] = await db
-    .select({ patternId: patternHits.patternId })
-    .from(patternHits)
-    .where(eq(patternHits.findingId, findingId))
-    .limit(1);
-  if (existingHit) return { status: "skipped", reason: "already assigned" };
+  if (!finding) return skipped("finding not found");
+  if (!finding.failed) return skipped("finding passed");
+  if (await isAssigned(db, findingId)) return skipped("already assigned");
 
   const text = `${finding.summary}\n${finding.reason}`;
   const embedding = await llm.embed(text);
@@ -94,11 +94,12 @@ export async function assignPattern(
         (p) => `- id=${p.id} (similarity ${p.similarity.toFixed(2)}): ${p.title}. ${p.description}`,
       )
       .join("\n");
-    decision = await llm.generateObject({
+    ({ output: decision } = await llm.generateObject({
       system: SYSTEM_PROMPT,
       prompt: `New failure:\nSummary: ${finding.summary}\nDetails: ${finding.reason}\n\nExisting patterns:\n${candidates}`,
       schema: decisionSchema,
-    });
+      task: "group",
+    }));
     // Guard against the model inventing an id.
     if (decision.action === "attach" && !shortlist.some((p) => p.id === decision.patternId)) {
       decision = { ...decision, action: "create" };
@@ -106,6 +107,21 @@ export async function assignPattern(
   }
 
   return db.transaction(async (tx) => {
+    // upsertFinding and every other assigner lock this row too, so the re-check holds until commit.
+    const [current] = await tx
+      .select({ failed: findings.failed, createdAt: findings.createdAt })
+      .from(findings)
+      .where(and(eq(findings.projectId, scope.projectId), eq(findings.id, findingId)))
+      .for("update")
+      .limit(1);
+    if (!current) return skipped("finding not found");
+    if (!current.failed) return skipped("finding passed");
+    // Every upsert resets createdAt. A rewrite means the text embedded above is stale, and the
+    // re-judge queued its own job (keyed on the new revision) if the finding still fails.
+    if (current.createdAt.getTime() !== finding.createdAt.getTime())
+      return skipped("finding changed");
+    if (await isAssigned(tx as unknown as Database, findingId)) return skipped("already assigned");
+
     const now = new Date();
     let patternId: string;
     let status: "attached" | "created";
@@ -141,4 +157,13 @@ export async function assignPattern(
     await tx.insert(patternHits).values({ patternId, findingId }).onConflictDoNothing();
     return { status, patternId };
   });
+}
+
+async function isAssigned(db: Database, findingId: string): Promise<boolean> {
+  const [hit] = await db
+    .select({ patternId: patternHits.patternId })
+    .from(patternHits)
+    .where(eq(patternHits.findingId, findingId))
+    .limit(1);
+  return !!hit;
 }

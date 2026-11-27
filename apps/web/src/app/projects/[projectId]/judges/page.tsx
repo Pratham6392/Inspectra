@@ -1,6 +1,6 @@
 import { JUDGE_TEMPLATES, listJudges } from "@inspectra/judges";
 import { JudgeForm } from "@/components/judge-form";
-import { Badge, Button, EmptyState, PageHeader, Panel } from "@/components/ui";
+import { Badge, Button, EmptyState, PageHeader, Panel, TextLink } from "@/components/ui";
 import {
   createJudgeAction,
   deleteJudgeAction,
@@ -19,7 +19,7 @@ export default async function JudgesPage({ params }: { params: Promise<{ project
     <>
       <PageHeader
         title="Judges"
-        description="A judge is an LLM that reads each finished trace and decides if it failed your criteria. Failed runs are grouped into Patterns."
+        description="A judge reads each finished trace and decides if it passed or failed: an LLM against your criteria, or a code grader with deterministic checks. Failed runs are grouped into Patterns."
       />
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
@@ -32,7 +32,10 @@ export default async function JudgesPage({ params }: { params: Promise<{ project
           {judges.map((j) => (
             <Panel key={j.id} className="p-4">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium">{j.name}</span>
+                <TextLink href={`/projects/${projectId}/judges/${j.id}`} className="font-medium">
+                  {j.name}
+                </TextLink>
+                {j.kind === "code" && <Badge tone="accent">code grader</Badge>}
                 <Badge tone={j.enabled ? "ok" : "neutral"}>{j.enabled ? "active" : "paused"}</Badge>
                 <span className="text-xs text-muted">samples {j.sampleRate}% of traces</span>
                 <div className="ml-auto flex flex-wrap gap-2">
@@ -49,7 +52,7 @@ export default async function JudgesPage({ params }: { params: Promise<{ project
                   </form>
                 </div>
               </div>
-              <p className="mt-2 text-sm text-muted">{j.prompt}</p>
+              <p className="mt-2 line-clamp-3 whitespace-pre-line text-sm text-muted">{j.prompt}</p>
             </Panel>
           ))}
         </div>

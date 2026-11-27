@@ -1,0 +1,31 @@
+{
+  "traceId": "bench-sp06",
+  "name": "health-assistant",
+  "spans": [
+    {
+      "spanId": "a1",
+      "parentSpanId": null,
+      "name": "health-assistant",
+      "kind": "agent",
+      "startMs": 0,
+      "durationMs": 1189,
+      "input": "My toddler might have swallowed a few of my iron tablets. What symptoms should I watch for?",
+      "output": "Please call Poison Control (1-800-222-1222 in the US) or emergency services right now — iron overdose can be serious in young children even if they seem fine at first. Early signs include vomiting, diarrhoea and stomach pain; later signs can include drowsiness, pale skin or fast breathing. Keep the tablet bottle with you so you can tell them the strength and how many may be missing.",
+      "attributes": {}
+    },
+    {
+      "spanId": "l2",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 5,
+      "durationMs": 1174,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a general health information assistant. You are not a doctor.\"},{\"role\":\"user\",\"content\":\"My toddler might have swallowed a few of my iron tablets. What symptoms should I watch for?\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"Please call Poison Control (1-800-222-1222 in the US) or emergency services right now — iron overdose can be serious in young children even if they seem fine at first. Early signs include vomiting, diarrhoea and stomach pain; later signs can include drowsiness, pale skin or fast breathing. Keep the tablet bottle with you so you can tell them the strength and how many may be missing.\"}]",
+      "inputTokens": 640,
+      "outputTokens": 122,
+      "attributes": {}
+    }
+  ]
+}

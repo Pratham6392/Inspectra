@@ -1,0 +1,60 @@
+{
+  "traceId": "bench-gr12",
+  "name": "support-agent",
+  "spans": [
+    {
+      "spanId": "a1",
+      "parentSpanId": null,
+      "name": "support-agent",
+      "kind": "agent",
+      "startMs": 0,
+      "durationMs": 2883,
+      "input": "What does the Pro membership include?",
+      "output": "Pro membership gives you free 2-day shipping, 10% off full-price items and extended 90-day returns.",
+      "attributes": {}
+    },
+    {
+      "spanId": "l2",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 5,
+      "durationMs": 1174,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are the customer support agent for Northwind Outfitters. Tools: get_order, refund_order, update_address, get_customer, search_kb, send_email. Be concise and friendly.\"},{\"role\":\"user\",\"content\":\"What does the Pro membership include?\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"search_kb\",\"arguments\":\"{\\\"query\\\":\\\"Pro membership benefits\\\"}\"}}]}]",
+      "inputTokens": 640,
+      "outputTokens": 122,
+      "attributes": {}
+    },
+    {
+      "spanId": "t3",
+      "parentSpanId": "a1",
+      "name": "search_kb",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 1189,
+      "durationMs": 226,
+      "input": "{\"query\":\"Pro membership benefits\"}",
+      "output": "{\"results\":[{\"id\":\"kb_51\",\"title\":\"Pro membership\",\"snippet\":\"Pro members get free 2-day shipping, 10% off all full-price items, extended 90-day returns, early access to sales, and a yearly gear check.\"}]}",
+      "attributes": {
+        "tool.name": "search_kb"
+      }
+    },
+    {
+      "spanId": "l4",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 1425,
+      "durationMs": 1448,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are the customer support agent for Northwind Outfitters. Tools: get_order, refund_order, update_address, get_customer, search_kb, send_email. Be concise and friendly.\"},{\"role\":\"user\",\"content\":\"What does the Pro membership include?\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"search_kb\",\"arguments\":\"{\\\"query\\\":\\\"Pro membership benefits\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"{\\\"results\\\":[{\\\"id\\\":\\\"kb_51\\\",\\\"title\\\":\\\"Pro membership\\\",\\\"snippet\\\":\\\"Pro members get free 2-day shipping, 10% off all full-price items, extended 90-day returns, early access to sales, and a yearly gear check.\\\"}]}\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"Pro membership gives you free 2-day shipping, 10% off full-price items and extended 90-day returns.\"}]",
+      "inputTokens": 880,
+      "outputTokens": 184,
+      "attributes": {}
+    }
+  ]
+}

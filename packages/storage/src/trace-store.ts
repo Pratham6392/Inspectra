@@ -1,4 +1,11 @@
-import type { Page, ProjectScope, Span, TraceDetail, TraceSummary } from "@inspectra/core";
+import type {
+  Page,
+  ProjectScope,
+  Span,
+  TraceDetail,
+  TraceFacts,
+  TraceSummary,
+} from "@inspectra/core";
 
 export interface TraceQuery {
   limit?: number;
@@ -6,6 +13,8 @@ export interface TraceQuery {
   cursor?: string | null;
   status?: "ok" | "error";
   search?: string;
+  /** Eval traces are hidden by default so they never mix with production data. */
+  includeEval?: boolean;
 }
 
 /**
@@ -17,4 +26,8 @@ export interface TraceStore {
   upsertSpans(scope: ProjectScope, spans: Span[]): Promise<{ traceIds: string[] }>;
   getTrace(scope: ProjectScope, traceId: string): Promise<TraceDetail | null>;
   listTraces(scope: ProjectScope, query?: TraceQuery): Promise<Page<TraceSummary>>;
+  /** What judge triggers filter on, without loading span inputs/outputs. Null if the trace is unknown. */
+  getTraceFacts(scope: ProjectScope, traceId: string): Promise<TraceFacts | null>;
+  /** Records that the trace stopped receiving spans (trace-settle ran). */
+  markSettled(scope: ProjectScope, traceId: string): Promise<void>;
 }

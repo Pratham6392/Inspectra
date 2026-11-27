@@ -1,0 +1,26 @@
+{
+  "name": "@inspectra/evals",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@inspectra/core": "workspace:*",
+    "@inspectra/db": "workspace:*",
+    "@inspectra/judges": "workspace:*",
+    "@inspectra/llm": "workspace:*",
+    "@inspectra/storage": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@inspectra/config": "workspace:*",
+    "vitest": "^5.1.2"
+  }
+}

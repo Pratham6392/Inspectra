@@ -1,11 +1,12 @@
 import { parseEnv, workerEnvSchema } from "@inspectra/config";
 import { createDb } from "@inspectra/db";
-import { createGeminiClient } from "@inspectra/llm";
+import { createLlmClient, LlmError } from "@inspectra/llm";
 import { createRedis, type JobPayloads, JobQueues, QUEUES, type QueueName } from "@inspectra/queue";
 import { PostgresTraceStore } from "@inspectra/storage";
-import { Worker } from "bullmq";
+import { type Job, UnrecoverableError, Worker } from "bullmq";
 import pino from "pino";
 import type { WorkerContext } from "./context";
+import { bullmqControl, processEvalGrade } from "./processors/eval-grade";
 import { processIngestBatch } from "./processors/ingest-batch";
 import { processJudgeRun } from "./processors/judge-run";
 import { processPatternAssign } from "./processors/pattern-assign";
@@ -17,32 +18,27 @@ const logger = pino({ name: "worker" });
 const { db, close: closeDb } = createDb(env.DATABASE_URL, { max: 10 });
 const redis = createRedis(env.REDIS_URL);
 
-const llm = env.GOOGLE_GENERATIVE_AI_API_KEY
-  ? createGeminiClient({
-      apiKey: env.GOOGLE_GENERATIVE_AI_API_KEY,
-      judgeModel: env.JUDGE_MODEL,
-      fallbackModel: env.JUDGE_FALLBACK_MODEL,
-      embeddingModel: env.EMBEDDING_MODEL,
-      embeddingDimensions: env.EMBEDDING_DIMENSIONS,
-    })
-  : null;
-if (!llm)
-  logger.warn(
-    "GOOGLE_GENERATIVE_AI_API_KEY not set: traces are stored, judges and patterns are paused",
-  );
+const llmSetup = createLlmClient(env);
+if (llmSetup.llm) {
+  logger.info({ provider: llmSetup.provider, model: llmSetup.llm.modelId }, "LLM configured");
+} else {
+  logger.warn(llmSetup.reason);
+}
 
 const ctx: WorkerContext = {
   env,
   db,
   traces: new PostgresTraceStore(db),
   queues: new JobQueues(redis),
-  llm,
+  llm: llmSetup.llm,
   logger,
 };
 
 type Processor<N extends QueueName> = (
   ctx: WorkerContext,
   payload: JobPayloads[N],
+  job: Job,
+  token: string | undefined,
 ) => Promise<unknown>;
 
 /**
@@ -55,6 +51,10 @@ const registrations: { [N in QueueName]: { processor: Processor<N>; concurrency:
   [QUEUES.traceSettle]: { processor: processTraceSettle, concurrency: 8 },
   [QUEUES.judgeRun]: { processor: processJudgeRun, concurrency: 2 },
   [QUEUES.patternAssign]: { processor: processPatternAssign, concurrency: 1 },
+  [QUEUES.evalGrade]: {
+    processor: (c, payload, job, token) => processEvalGrade(c, payload, bullmqControl(job, token)),
+    concurrency: 2,
+  },
 };
 
 const workers = (Object.keys(registrations) as QueueName[]).map((name) => {
@@ -64,7 +64,18 @@ const workers = (Object.keys(registrations) as QueueName[]).map((name) => {
   };
   const worker = new Worker(
     name,
-    async (job) => processor(ctx, job.data as JobPayloads[typeof name]),
+    async (job, token) => {
+      try {
+        return await processor(ctx, job.data as JobPayloads[typeof name], job, token);
+      } catch (err) {
+        // A terminal LLM error (bad request, bad key, model gone) fails the same way
+        // on every retry, so skip BullMQ's remaining attempts.
+        if (err instanceof LlmError && err.kind === "terminal") {
+          throw new UnrecoverableError(`${err.reason}: ${err.message}`);
+        }
+        throw err;
+      }
+    },
     { connection: createRedis(env.REDIS_URL), concurrency },
   );
   worker.on("completed", (job, result) =>

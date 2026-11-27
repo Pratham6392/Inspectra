@@ -8,6 +8,48 @@
       "when": 1795772394202,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795797246034,
+      "tag": "0001_bored_sentinel",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795797249189,
+      "tag": "0002_judges_backfill",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795807886845,
+      "tag": "0003_findings_verdict_binary",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795807900513,
+      "tag": "0004_worthless_thaddeus_ross",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795808234974,
+      "tag": "0005_black_vance_astro",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795808237399,
+      "tag": "0006_dataset_items_trace_fk",
+      "breakpoints": true
     }
   ]
 }

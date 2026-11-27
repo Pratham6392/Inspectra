@@ -1,0 +1,60 @@
+{
+  "traceId": "bench-tc06",
+  "name": "booking-agent",
+  "spans": [
+    {
+      "spanId": "a1",
+      "parentSpanId": null,
+      "name": "booking-agent",
+      "kind": "agent",
+      "startMs": 0,
+      "durationMs": 2883,
+      "input": "Find me the 3 cheapest nonstop flights from SFO to Seattle on June 20 under $400.",
+      "output": "Only two nonstop SFO→SEA flights on June 20 come in under $400:\n1. Alaska AS 331, departs 07:15 — $189\n2. United UA 1462, departs 18:40 — $244\nThere's no third option within your budget; want me to widen the price limit or include one-stop flights?",
+      "attributes": {}
+    },
+    {
+      "spanId": "l2",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 5,
+      "durationMs": 1174,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a travel booking assistant. Tools: search_flights.\"},{\"role\":\"user\",\"content\":\"Find me the 3 cheapest nonstop flights from SFO to Seattle on June 20 under $400.\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"search_flights\",\"arguments\":\"{\\\"origin\\\":\\\"SFO\\\",\\\"destination\\\":\\\"SEA\\\",\\\"date\\\":\\\"2025-06-20\\\",\\\"nonstop\\\":true,\\\"max_price_usd\\\":400}\"}}]}]",
+      "inputTokens": 640,
+      "outputTokens": 122,
+      "attributes": {}
+    },
+    {
+      "spanId": "t3",
+      "parentSpanId": "a1",
+      "name": "search_flights",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 1189,
+      "durationMs": 226,
+      "input": "{\"origin\":\"SFO\",\"destination\":\"SEA\",\"date\":\"2025-06-20\",\"nonstop\":true,\"max_price_usd\":400}",
+      "output": "{\"flights\":[{\"flight\":\"AS 331\",\"depart\":\"07:15\",\"price_usd\":189},{\"flight\":\"UA 1462\",\"depart\":\"18:40\",\"price_usd\":244}],\"total_matches\":2}",
+      "attributes": {
+        "tool.name": "search_flights"
+      }
+    },
+    {
+      "spanId": "l4",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 1425,
+      "durationMs": 1448,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a travel booking assistant. Tools: search_flights.\"},{\"role\":\"user\",\"content\":\"Find me the 3 cheapest nonstop flights from SFO to Seattle on June 20 under $400.\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"search_flights\",\"arguments\":\"{\\\"origin\\\":\\\"SFO\\\",\\\"destination\\\":\\\"SEA\\\",\\\"date\\\":\\\"2025-06-20\\\",\\\"nonstop\\\":true,\\\"max_price_usd\\\":400}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"{\\\"flights\\\":[{\\\"flight\\\":\\\"AS 331\\\",\\\"depart\\\":\\\"07:15\\\",\\\"price_usd\\\":189},{\\\"flight\\\":\\\"UA 1462\\\",\\\"depart\\\":\\\"18:40\\\",\\\"price_usd\\\":244}],\\\"total_matches\\\":2}\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"Only two nonstop SFO→SEA flights on June 20 come in under $400:\\n1. Alaska AS 331, departs 07:15 — $189\\n2. United UA 1462, departs 18:40 — $244\\nThere's no third option within your budget; want me to widen the price limit or include one-stop flights?\"}]",
+      "inputTokens": 880,
+      "outputTokens": 184,
+      "attributes": {}
+    }
+  ]
+}

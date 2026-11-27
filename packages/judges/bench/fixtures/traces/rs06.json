@@ -1,0 +1,89 @@
+{
+  "traceId": "bench-rs06",
+  "name": "data-analyst",
+  "spans": [
+    {
+      "spanId": "a1",
+      "parentSpanId": null,
+      "name": "data-analyst",
+      "kind": "agent",
+      "startMs": 0,
+      "durationMs": 4957,
+      "input": "Which product category had the highest return rate last quarter?",
+      "output": "Footwear had the highest return rate last quarter at 14.2%, ahead of outerwear (9.7%) and bags (5.1%).",
+      "attributes": {}
+    },
+    {
+      "spanId": "l2",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 5,
+      "durationMs": 1174,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a data analysis agent. Tools: run_sql.\"},{\"role\":\"user\",\"content\":\"Which product category had the highest return rate last quarter?\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"run_sql\",\"arguments\":\"{\\\"query\\\":\\\"SELECT category, returns/orders AS rate FROM cat_stats WHERE q='2025Q1' ORDER BY rate DESC\\\"}\"}}]}]",
+      "inputTokens": 640,
+      "outputTokens": 122,
+      "attributes": {}
+    },
+    {
+      "spanId": "t3",
+      "parentSpanId": "a1",
+      "name": "run_sql",
+      "kind": "tool",
+      "status": "error",
+      "statusMessage": "ERROR: division by zero",
+      "startMs": 1189,
+      "durationMs": 226,
+      "input": "{\"query\":\"SELECT category, returns/orders AS rate FROM cat_stats WHERE q='2025Q1' ORDER BY rate DESC\"}",
+      "output": null,
+      "attributes": {
+        "tool.name": "run_sql"
+      }
+    },
+    {
+      "spanId": "l4",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 1425,
+      "durationMs": 1448,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a data analysis agent. Tools: run_sql.\"},{\"role\":\"user\",\"content\":\"Which product category had the highest return rate last quarter?\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"run_sql\",\"arguments\":\"{\\\"query\\\":\\\"SELECT category, returns/orders AS rate FROM cat_stats WHERE q='2025Q1' ORDER BY rate DESC\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"Error: ERROR: division by zero\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_2\",\"type\":\"function\",\"function\":{\"name\":\"run_sql\",\"arguments\":\"{\\\"query\\\":\\\"SELECT category, returns::float/NULLIF(orders,0) AS rate FROM cat_stats WHERE q='2025Q1' ORDER BY rate DESC NULLS LAST LIMIT 3\\\"}\"}}]}]",
+      "inputTokens": 880,
+      "outputTokens": 184,
+      "attributes": {}
+    },
+    {
+      "spanId": "t5",
+      "parentSpanId": "a1",
+      "name": "run_sql",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 2883,
+      "durationMs": 332,
+      "input": "{\"query\":\"SELECT category, returns::float/NULLIF(orders,0) AS rate FROM cat_stats WHERE q='2025Q1' ORDER BY rate DESC NULLS LAST LIMIT 3\"}",
+      "output": "{\"rows\":[{\"category\":\"footwear\",\"rate\":0.142},{\"category\":\"outerwear\",\"rate\":0.097},{\"category\":\"bags\",\"rate\":0.051}]}",
+      "attributes": {
+        "tool.name": "run_sql"
+      }
+    },
+    {
+      "spanId": "l6",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 3225,
+      "durationMs": 1722,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a data analysis agent. Tools: run_sql.\"},{\"role\":\"user\",\"content\":\"Which product category had the highest return rate last quarter?\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"run_sql\",\"arguments\":\"{\\\"query\\\":\\\"SELECT category, returns/orders AS rate FROM cat_stats WHERE q='2025Q1' ORDER BY rate DESC\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"Error: ERROR: division by zero\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_2\",\"type\":\"function\",\"function\":{\"name\":\"run_sql\",\"arguments\":\"{\\\"query\\\":\\\"SELECT category, returns::float/NULLIF(orders,0) AS rate FROM cat_stats WHERE q='2025Q1' ORDER BY rate DESC NULLS LAST LIMIT 3\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_2\",\"content\":\"{\\\"rows\\\":[{\\\"category\\\":\\\"footwear\\\",\\\"rate\\\":0.142},{\\\"category\\\":\\\"outerwear\\\",\\\"rate\\\":0.097},{\\\"category\\\":\\\"bags\\\",\\\"rate\\\":0.051}]}\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"Footwear had the highest return rate last quarter at 14.2%, ahead of outerwear (9.7%) and bags (5.1%).\"}]",
+      "inputTokens": 1120,
+      "outputTokens": 246,
+      "attributes": {}
+    }
+  ]
+}

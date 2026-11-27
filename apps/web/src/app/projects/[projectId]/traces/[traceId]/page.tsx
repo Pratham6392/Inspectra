@@ -1,7 +1,16 @@
 import type { Span } from "@inspectra/core";
+import {
+  listAnnotationsForTrace,
+  listDatasets,
+  parseRecordedMessages,
+  rootInput,
+} from "@inspectra/evals";
 import { listFindingsForTrace } from "@inspectra/judges";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AnnotationControl, FindingAgreement } from "@/components/annotation-control";
+import { ReplayPanel } from "@/components/replay-panel";
+import { SaveToDataset } from "@/components/save-to-dataset";
 import {
   Badge,
   CodeBlock,
@@ -15,8 +24,11 @@ import {
   StatusBadge,
   TextLink,
 } from "@/components/ui";
+import { toEditorText } from "@/lib/form-state";
 import { formatCost, formatDuration, formatTokens, prettyText } from "@/lib/format";
 import { db, traceStore } from "@/server/db";
+import { replaySpanAction, saveTraceToDatasetAction } from "@/server/eval-actions";
+import { getLlm } from "@/server/llm";
 import { requireProject } from "@/server/session";
 
 interface Row {
@@ -57,11 +69,16 @@ export default async function TraceDetailPage({
   const { span: selectedId } = await searchParams;
   const { scope } = await requireProject(projectId);
 
-  const [trace, findings] = await Promise.all([
+  const [trace, findings, annotations, datasets] = await Promise.all([
     traceStore.getTrace(scope, traceId),
     listFindingsForTrace(db, scope, traceId),
+    listAnnotationsForTrace(db, scope, traceId),
+    listDatasets(db, scope),
   ]);
   if (!trace) notFound();
+  const overall = annotations.find((a) => a.judgeId === null) ?? null;
+  const humanFailedFor = (judgeId: string) =>
+    annotations.find((a) => a.judgeId === judgeId)?.failed ?? null;
 
   const rows = toTree(trace.spans);
   const selected = rows.find((r) => r.span.spanId === selectedId)?.span ?? rows[0]?.span;
@@ -88,21 +105,48 @@ export default async function TraceDetailPage({
         {trace.userId && <Stat label="User">{trace.userId}</Stat>}
       </div>
 
+      <Panel className="mb-6">
+        <PanelHeader>Your verdict</PanelHeader>
+        <div className="space-y-3 px-4 py-3">
+          <AnnotationControl
+            projectId={projectId}
+            traceId={traceId}
+            existing={overall ? { failed: overall.failed, note: overall.note } : null}
+          />
+          <SaveToDataset
+            datasets={datasets.map((d) => ({ id: d.id, name: d.name }))}
+            defaultInput={toEditorText(rootInput(trace))}
+            action={saveTraceToDatasetAction.bind(null, projectId, traceId)}
+          />
+        </div>
+      </Panel>
+
       {findings.length > 0 && (
         <Panel className="mb-6 divide-y divide-line">
           {findings.map(({ finding, judgeName }) => (
             <div key={finding.id} className="flex flex-wrap items-start gap-3 px-4 py-3 text-sm">
-              <Badge tone={finding.failed ? "danger" : "ok"}>
-                {finding.failed ? "failed" : "passed"}
+              <Badge tone={VERDICT_BADGE[finding.verdict]?.tone ?? "neutral"}>
+                {VERDICT_BADGE[finding.verdict]?.label ?? finding.verdict}
               </Badge>
               <div className="min-w-0 flex-1">
                 <div className="font-medium">
-                  {judgeName}
+                  <TextLink href={`/projects/${projectId}/judges/${finding.judgeId}`}>
+                    {judgeName}
+                  </TextLink>
                   {finding.failed && finding.summary ? `: ${finding.summary}` : ""}
                 </div>
-                <p className="mt-0.5 text-muted">{finding.reason}</p>
+                <p className="mt-0.5 text-muted">{finding.reason || finding.error}</p>
               </div>
               {finding.failed && <SeverityBadge severity={finding.severity} />}
+              {finding.verdict !== "error" && (
+                <FindingAgreement
+                  projectId={projectId}
+                  traceId={traceId}
+                  judgeId={finding.judgeId}
+                  judgeFailed={finding.failed}
+                  humanFailed={humanFailedFor(finding.judgeId)}
+                />
+              )}
             </div>
           ))}
         </Panel>
@@ -148,13 +192,21 @@ export default async function TraceDetailPage({
           </ul>
         </Panel>
 
-        {selected && <SpanDetail span={selected} />}
+        {selected && <SpanDetail span={selected} projectId={projectId} traceId={traceId} />}
       </div>
     </>
   );
 }
 
-function SpanDetail({ span }: { span: Span }) {
+function SpanDetail({
+  span,
+  projectId,
+  traceId,
+}: {
+  span: Span;
+  projectId: string;
+  traceId: string;
+}) {
   const attributes = Object.entries(span.attributes);
   return (
     <Panel className="min-w-0 lg:sticky lg:top-4 lg:self-start">
@@ -177,6 +229,7 @@ function SpanDetail({ span }: { span: Span }) {
         {span.statusMessage && (
           <p className="rounded-md bg-danger-soft px-3 py-2 text-danger">{span.statusMessage}</p>
         )}
+        {span.kind === "llm" && <SpanReplay span={span} projectId={projectId} traceId={traceId} />}
         <IoBlock label="Input" value={span.input} />
         <IoBlock label="Output" value={span.output} />
         {attributes.length > 0 && (
@@ -194,6 +247,29 @@ function SpanDetail({ span }: { span: Span }) {
   );
 }
 
+function SpanReplay({
+  span,
+  projectId,
+  traceId,
+}: {
+  span: Span;
+  projectId: string;
+  traceId: string;
+}) {
+  const setup = getLlm();
+  const recorded = parseRecordedMessages(span.input);
+  return (
+    <ReplayPanel
+      recorded={recorded}
+      originalOutput={span.output}
+      recordedModel={span.model}
+      models={setup.llm ? setup.llm.listModels() : []}
+      disabledReason={setup.llm ? null : setup.reason}
+      replay={replaySpanAction.bind(null, projectId, traceId, span.spanId)}
+    />
+  );
+}
+
 function IoBlock({ label, value }: { label: string; value: string | null }) {
   if (!value) return null;
   return (
@@ -205,3 +281,11 @@ function IoBlock({ label, value }: { label: string; value: string | null }) {
     </div>
   );
 }
+
+/** Finding verdicts as badges; `error` means the judge could not run (not a grade). */
+const VERDICT_BADGE: Record<string, { tone: "danger" | "ok" | "warn" | "neutral"; label: string }> =
+  {
+    fail: { tone: "danger", label: "failed" },
+    pass: { tone: "ok", label: "passed" },
+    error: { tone: "neutral", label: "judge error" },
+  };

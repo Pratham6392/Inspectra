@@ -7,12 +7,17 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
   },
   "dependencies": {
-    "@inspectra/core": "workspace:*",
+    "@ai-sdk/anthropic": "^4.0.110",
     "@ai-sdk/google": "^4.0.128",
+    "@inspectra/core": "workspace:*",
     "ai": "^7.0.183",
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
   }
 }

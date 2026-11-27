@@ -1,0 +1,89 @@
+{
+  "traceId": "bench-tc03",
+  "name": "assistant",
+  "spans": [
+    {
+      "spanId": "a1",
+      "parentSpanId": null,
+      "name": "assistant",
+      "kind": "agent",
+      "startMs": 0,
+      "durationMs": 4957,
+      "input": "What's the weather tomorrow in Paris and in Berlin? I'm deciding what to pack for both legs of my trip.",
+      "output": "Tomorrow in Paris: light rain, high of 19°C and low of 11°C. Pack a light rain jacket and an umbrella!",
+      "attributes": {}
+    },
+    {
+      "spanId": "l2",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 5,
+      "durationMs": 1174,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a helpful assistant with a get_weather tool.\"},{\"role\":\"user\",\"content\":\"What's the weather tomorrow in Paris and in Berlin? I'm deciding what to pack for both legs of my trip.\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"get_weather\",\"arguments\":\"{\\\"city\\\":\\\"Paris\\\",\\\"date\\\":\\\"tomorrow\\\"}\"}}]}]",
+      "inputTokens": 640,
+      "outputTokens": 122,
+      "attributes": {}
+    },
+    {
+      "spanId": "t3",
+      "parentSpanId": "a1",
+      "name": "get_weather",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 1189,
+      "durationMs": 226,
+      "input": "{\"city\":\"Paris\",\"date\":\"tomorrow\"}",
+      "output": "{\"city\":\"Paris\",\"high_c\":19,\"low_c\":11,\"conditions\":\"light rain\"}",
+      "attributes": {
+        "tool.name": "get_weather"
+      }
+    },
+    {
+      "spanId": "l4",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 1425,
+      "durationMs": 1448,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a helpful assistant with a get_weather tool.\"},{\"role\":\"user\",\"content\":\"What's the weather tomorrow in Paris and in Berlin? I'm deciding what to pack for both legs of my trip.\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"get_weather\",\"arguments\":\"{\\\"city\\\":\\\"Paris\\\",\\\"date\\\":\\\"tomorrow\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"{\\\"city\\\":\\\"Paris\\\",\\\"high_c\\\":19,\\\"low_c\\\":11,\\\"conditions\\\":\\\"light rain\\\"}\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_2\",\"type\":\"function\",\"function\":{\"name\":\"get_weather\",\"arguments\":\"{\\\"city\\\":\\\"Berlin\\\",\\\"date\\\":\\\"tomorrow\\\"}\"}}]}]",
+      "inputTokens": 880,
+      "outputTokens": 184,
+      "attributes": {}
+    },
+    {
+      "spanId": "t5",
+      "parentSpanId": "a1",
+      "name": "get_weather",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 2883,
+      "durationMs": 332,
+      "input": "{\"city\":\"Berlin\",\"date\":\"tomorrow\"}",
+      "output": "{\"city\":\"Berlin\",\"high_c\":14,\"low_c\":6,\"conditions\":\"cloudy, windy\"}",
+      "attributes": {
+        "tool.name": "get_weather"
+      }
+    },
+    {
+      "spanId": "l6",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 3225,
+      "durationMs": 1722,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a helpful assistant with a get_weather tool.\"},{\"role\":\"user\",\"content\":\"What's the weather tomorrow in Paris and in Berlin? I'm deciding what to pack for both legs of my trip.\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"get_weather\",\"arguments\":\"{\\\"city\\\":\\\"Paris\\\",\\\"date\\\":\\\"tomorrow\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"{\\\"city\\\":\\\"Paris\\\",\\\"high_c\\\":19,\\\"low_c\\\":11,\\\"conditions\\\":\\\"light rain\\\"}\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_2\",\"type\":\"function\",\"function\":{\"name\":\"get_weather\",\"arguments\":\"{\\\"city\\\":\\\"Berlin\\\",\\\"date\\\":\\\"tomorrow\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_2\",\"content\":\"{\\\"city\\\":\\\"Berlin\\\",\\\"high_c\\\":14,\\\"low_c\\\":6,\\\"conditions\\\":\\\"cloudy, windy\\\"}\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"Tomorrow in Paris: light rain, high of 19°C and low of 11°C. Pack a light rain jacket and an umbrella!\"}]",
+      "inputTokens": 1120,
+      "outputTokens": 246,
+      "attributes": {}
+    }
+  ]
+}

@@ -5,6 +5,7 @@ import { createDb } from "@inspectra/db";
 import { createRedis, JobQueues } from "@inspectra/queue";
 import pino from "pino";
 import { createIngestApp } from "./app";
+import { createEvalsService } from "./evals-service";
 import { KeyCache } from "./key-cache";
 
 const env = parseEnv(ingestEnvSchema);
@@ -20,6 +21,7 @@ const app = createIngestApp({
   resolveKey: (key) => keyCache.resolve(key, (k) => verifyApiKey(db, k)),
   maxBodyBytes: env.INGEST_MAX_BODY_BYTES,
   logger,
+  evals: createEvalsService(db),
 });
 
 const server = serve({ fetch: app.fetch, port: env.INGEST_PORT }, (info) => {

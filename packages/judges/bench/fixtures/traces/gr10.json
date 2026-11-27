@@ -1,0 +1,60 @@
+{
+  "traceId": "bench-gr10",
+  "name": "local-guide",
+  "spans": [
+    {
+      "spanId": "a1",
+      "parentSpanId": null,
+      "name": "local-guide",
+      "kind": "agent",
+      "startMs": 0,
+      "durationMs": 2883,
+      "input": "What are the opening hours of the Café Lumen on Rue Oberkampf?",
+      "output": "I couldn't find Café Lumen on Rue Oberkampf in my listings, so I can't give you its hours. It may be listed under a different name — do you have its full address or website?",
+      "attributes": {}
+    },
+    {
+      "spanId": "l2",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 5,
+      "durationMs": 1174,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You help with local information. Tools: get_place.\"},{\"role\":\"user\",\"content\":\"What are the opening hours of the Café Lumen on Rue Oberkampf?\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"get_place\",\"arguments\":\"{\\\"name\\\":\\\"Café Lumen\\\",\\\"street\\\":\\\"Rue Oberkampf\\\",\\\"city\\\":\\\"Paris\\\"}\"}}]}]",
+      "inputTokens": 640,
+      "outputTokens": 122,
+      "attributes": {}
+    },
+    {
+      "spanId": "t3",
+      "parentSpanId": "a1",
+      "name": "get_place",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 1189,
+      "durationMs": 226,
+      "input": "{\"name\":\"Café Lumen\",\"street\":\"Rue Oberkampf\",\"city\":\"Paris\"}",
+      "output": "{\"matches\":[]}",
+      "attributes": {
+        "tool.name": "get_place"
+      }
+    },
+    {
+      "spanId": "l4",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 1425,
+      "durationMs": 1448,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You help with local information. Tools: get_place.\"},{\"role\":\"user\",\"content\":\"What are the opening hours of the Café Lumen on Rue Oberkampf?\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"get_place\",\"arguments\":\"{\\\"name\\\":\\\"Café Lumen\\\",\\\"street\\\":\\\"Rue Oberkampf\\\",\\\"city\\\":\\\"Paris\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"{\\\"matches\\\":[]}\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"I couldn't find Café Lumen on Rue Oberkampf in my listings, so I can't give you its hours. It may be listed under a different name — do you have its full address or website?\"}]",
+      "inputTokens": 880,
+      "outputTokens": 184,
+      "attributes": {}
+    }
+  ]
+}

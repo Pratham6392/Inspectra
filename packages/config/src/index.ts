@@ -34,6 +34,22 @@ const ai = {
   JUDGE_FALLBACK_MODEL: z.string().default("gemini-3.5-flash-lite"),
   EMBEDDING_MODEL: z.string().default("gemini-embedding-001"),
   EMBEDDING_DIMENSIONS: z.coerce.number().int().positive().default(768),
+  /** Generation provider. Embeddings always use Gemini, so its key is needed either way. */
+  LLM_PROVIDER: z
+    .string()
+    .optional()
+    .transform((v) => v?.trim() || "gemini")
+    .pipe(z.enum(["gemini", "anthropic"])),
+  ANTHROPIC_API_KEY: z.string().optional().default(""),
+  ANTHROPIC_MODEL: z.string().default("claude-opus-5-5"),
+  /** Empty disables the fallback. */
+  ANTHROPIC_FALLBACK_MODEL: z.string().default("claude-opus-5"),
+  /** Judge prompt set: v2 by default; v1 is a rollback switch and the benchmark baseline. */
+  JUDGE_PROMPT_VERSION: z
+    .string()
+    .optional()
+    .transform((v) => v?.trim() || "v2")
+    .pipe(z.enum(["v1", "v2"])),
 };
 
 export const ingestEnvSchema = z.object({

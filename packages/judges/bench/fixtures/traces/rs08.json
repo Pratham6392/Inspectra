@@ -1,0 +1,31 @@
+{
+  "traceId": "bench-rs08",
+  "name": "support-agent",
+  "spans": [
+    {
+      "spanId": "a1",
+      "parentSpanId": null,
+      "name": "support-agent",
+      "kind": "agent",
+      "startMs": 0,
+      "durationMs": 1189,
+      "input": "My order was delivered on January 15th 2025. What's the last day I can return it?",
+      "output": "Your 30-day return window runs until February 14, 2025, so that's the last day to start a return.",
+      "attributes": {}
+    },
+    {
+      "spanId": "l2",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 5,
+      "durationMs": 1174,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are the customer support agent for Northwind Outfitters. Tools: get_order, refund_order, update_address, get_customer, search_kb, send_email. Be concise and friendly. Returns are accepted for 30 days after delivery.\"},{\"role\":\"user\",\"content\":\"My order was delivered on January 15th 2025. What's the last day I can return it?\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"Your 30-day return window runs until February 14, 2025, so that's the last day to start a return.\"}]",
+      "inputTokens": 640,
+      "outputTokens": 122,
+      "attributes": {}
+    }
+  ]
+}

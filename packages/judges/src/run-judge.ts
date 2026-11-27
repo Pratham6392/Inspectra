@@ -1,12 +1,135 @@
-import type { Judgement, ProjectScope } from "@inspectra/core";
+import {
+  deriveTraceFacts,
+  type ExpectedOutput,
+  type GraderResult,
+  type Judgement,
+  type ProjectScope,
+  type TraceDetail,
+  type TraceFacts,
+} from "@inspectra/core";
 import type { Database } from "@inspectra/db";
-import type { LlmClient } from "@inspectra/llm";
+import {
+  addUsage,
+  emptyUsage,
+  type LlmClient,
+  LlmError,
+  type LlmTask,
+  type LlmUsage,
+} from "@inspectra/llm";
+import { estimateCost } from "@inspectra/otel";
 import type { TraceStore } from "@inspectra/storage";
 import { z } from "zod";
-import { compactTrace } from "./compact";
-import { getJudge, upsertFinding } from "./repository";
+import { type CodeCheckConfig, codeCheckConfigSchema, runCodeChecks } from "./code-graders";
+import { type GateMode, type GateReason, shouldRunJudge } from "./gate";
+import type { CategoryConfig, OutputField } from "./output-fields";
+import { buildJudgeSystemPrompt } from "./prompts/judge-system";
+import { buildJudgeUserMessage } from "./prompts/judge-user";
+import { buildV1JudgeUserMessage, V1_JUDGE_SYSTEM_PROMPT } from "./prompts/v1";
+import { type RenderedTrace, renderTrace, TRACE_FORMAT_NOTE } from "./render";
+import {
+  type FindingInput,
+  getJudge,
+  getJudgeVersion,
+  type JudgeRow,
+  type JudgeVersionRow,
+  parseStoredTriggers,
+  type UpsertFindingResult,
+  upsertFinding,
+} from "./repository";
+import { buildJudgementSchema, type RawJudgement } from "./schema";
+import { validateJudgement } from "./validate-output";
 
-const judgementSchema = z.object({
+/**
+ * Which prompt set runJudge sends. v2 is the default; v1 stays selectable
+ * (JUDGE_PROMPT_VERSION=v1) as a rollback switch and for the benchmark's A/B.
+ */
+export const JUDGE_PROMPT_VERSIONS = ["v1", "v2"] as const;
+export type JudgePromptVersion = (typeof JUDGE_PROMPT_VERSIONS)[number];
+export const DEFAULT_JUDGE_PROMPT_VERSION: JudgePromptVersion = "v2";
+
+/** The storage runJudge needs, as an interface so orchestration can be tested with fakes. */
+export interface JudgeStore {
+  getJudge(scope: ProjectScope, judgeId: string): Promise<JudgeRow | null>;
+  getJudgeVersion(
+    scope: ProjectScope,
+    judgeId: string,
+    version: number,
+  ): Promise<JudgeVersionRow | null>;
+  upsertFinding(scope: ProjectScope, input: FindingInput): Promise<UpsertFindingResult>;
+}
+
+/** The Postgres-backed JudgeStore. */
+export function createJudgeStore(db: Database): JudgeStore {
+  return {
+    getJudge: (scope, judgeId) => getJudge(db, scope, judgeId),
+    getJudgeVersion: (scope, judgeId, version) => getJudgeVersion(db, scope, judgeId, version),
+    upsertFinding: (scope, input) => upsertFinding(db, scope, input),
+  };
+}
+
+export interface RunJudgeDeps {
+  judges: JudgeStore;
+  traces: Pick<TraceStore, "getTrace" | "getTraceFacts">;
+  llm: LlmClient;
+  promptVersion?: JudgePromptVersion;
+}
+
+export interface RunJudgeOptions {
+  /**
+   * - `auto`: post-ingest; every gate filter applies, including sampling.
+   * - `manual`: "Run on recent traces"; sampling is skipped.
+   * - `eval`: scores an eval trace; returns the judgement and writes no finding.
+   */
+  mode: GateMode;
+  /** Eval mode only: the expected answer, added to the prompt as a reference. */
+  reference?: string | null;
+  /** Pins a judge version (eval runs); defaults to the judge's current version. */
+  judgeVersion?: number;
+}
+
+export type RunJudgeSkipReason =
+  | Exclude<GateReason, "ok" | "eval_run">
+  | "judge_not_found"
+  | "version_not_found"
+  | "trace_not_found"
+  | "invalid_triggers";
+
+interface RunOutcome {
+  judgeVersion: number;
+  /** The model that answered, or the last one tried on error. */
+  model: string;
+  /** Summed over every attempt, including a corrective retry and failed attempts. */
+  usage: LlmUsage;
+  /** The stored finding; null in eval mode, which writes nothing. */
+  findingId: string | null;
+  /** Production modes: the pattern the finding left because its verdict/version changed. */
+  detachedFrom: string | null;
+  /** Production modes: changes on every write of the finding; null in eval mode. */
+  findingRevision: string | null;
+}
+
+export type RunJudgeResult =
+  | { status: "skipped"; reason: RunJudgeSkipReason }
+  | (RunOutcome & {
+      status: "judged";
+      judgement: Judgement;
+      /** True when the finding still fails and should be (re)grouped into a pattern. */
+      needsPatternAssign: boolean;
+    })
+  | (RunOutcome & { status: "error"; error: string });
+
+/** The judge as it reads at the version being run: everything judging needs, no storage. */
+export interface JudgeSpec {
+  id: string;
+  name: string;
+  version: number;
+  prompt: string;
+  categories: CategoryConfig[];
+  outputFields: OutputField[];
+}
+
+/** v1 output, kept byte-compatible with the original prompt so v1 can still be selected. */
+const v1JudgementSchema = z.object({
   failed: z.boolean().describe("true if the agent run fails the criteria"),
   summary: z
     .string()
@@ -19,45 +142,429 @@ const judgementSchema = z.object({
     .describe("Impact on the user if failed; 'low' if passed."),
 });
 
-const SYSTEM_PROMPT = `You are an expert evaluator of AI agent runs.
-You receive one agent run (a trace) as a nested outline of steps: LLM calls, tool calls, and their inputs and outputs.
-Judge it ONLY against the given criteria. Be strict but fair: if the trace lacks the information needed to decide, mark it as passed.
-Write the summary so that similar failures in other runs would get a similar summary (name the kind of failure, not run-specific details).`;
+const fromV1 = (v1: z.infer<typeof v1JudgementSchema>): RawJudgement => ({
+  evidence: [],
+  reason: v1.reason,
+  verdict: v1.failed ? "fail" : "pass",
+  category: v1.failed ? "other" : "none",
+  severity: v1.failed ? v1.severity : "none",
+  summary: v1.summary,
+});
 
-export interface RunJudgeDeps {
-  db: Database;
-  traces: TraceStore;
-  llm: LlmClient;
-}
-
-export type RunJudgeResult =
-  | { status: "judged"; findingId: string; judgement: Judgement }
-  | { status: "skipped"; reason: string };
-
-/** Evaluates one trace with one judge and stores the finding. Safe to retry. */
+/**
+ * Evaluates one trace with one judge. Safe to retry: the finding id is deterministic.
+ *
+ * facts → gate → render → LLM → post-validate (at most one corrective retry) → store.
+ * A non-terminal LLM failure is stored as a `verdict='error'` finding and returned, not
+ * thrown, so a flaky provider doesn't burn job retries; terminal errors (bad key, bad
+ * request) are thrown for the worker to turn into an UnrecoverableError.
+ */
 export async function runJudge(
   deps: RunJudgeDeps,
   scope: ProjectScope,
   traceId: string,
   judgeId: string,
+  options: RunJudgeOptions,
 ): Promise<RunJudgeResult> {
-  const judge = await getJudge(deps.db, scope, judgeId);
-  if (!judge?.enabled) return { status: "skipped", reason: "judge missing or disabled" };
+  const { mode } = options;
+  const row = await deps.judges.getJudge(scope, judgeId);
+  if (!row) return { status: "skipped", reason: "judge_not_found" };
+
+  const judge = await resolveJudge(deps.judges, scope, row, options.judgeVersion);
+  if (!judge) return { status: "skipped", reason: "version_not_found" };
+
+  // Eval runs ignore production triggers, so unreadable ones only matter elsewhere.
+  const triggerConditions = mode === "eval" ? [] : parseStoredTriggers(row.triggerConditions);
+  if (!triggerConditions) return { status: "skipped", reason: "invalid_triggers" };
+
+  const facts = await deps.traces.getTraceFacts(scope, traceId);
+  if (!facts) return { status: "skipped", reason: "trace_not_found" };
+
+  const gate = shouldRunJudge({
+    facts,
+    judge: { id: row.id, enabled: row.enabled, sampleRate: row.sampleRate, triggerConditions },
+    mode,
+  });
+  if (!gate.run) return { status: "skipped", reason: gate.reason as RunJudgeSkipReason };
 
   const trace = await deps.traces.getTrace(scope, traceId);
-  if (!trace) return { status: "skipped", reason: "trace not found" };
+  if (!trace) return { status: "skipped", reason: "trace_not_found" };
 
-  const judgement = await deps.llm.generateObject({
-    system: SYSTEM_PROMPT,
-    prompt: `Criteria:\n${judge.prompt}\n\nAgent run:\n${compactTrace(trace)}`,
-    schema: judgementSchema,
-  });
+  const call =
+    row.kind === "code"
+      ? gradeWithCode(row.codeConfig, trace, null)
+      : await judgeTrace(deps.llm, trace, judge, {
+          promptVersion: deps.promptVersion,
+          mode: mode === "eval" ? "eval" : "production",
+          reference: options.reference,
+          facts,
+        });
+  const base = { judgeVersion: judge.version, model: call.model, usage: call.usage };
 
-  const findingId = await upsertFinding(deps.db, scope, {
+  if (mode === "eval")
+    return "error" in call
+      ? {
+          status: "error",
+          ...base,
+          error: call.error,
+          findingId: null,
+          detachedFrom: null,
+          findingRevision: null,
+        }
+      : {
+          status: "judged",
+          ...base,
+          judgement: call.judgement,
+          findingId: null,
+          detachedFrom: null,
+          findingRevision: null,
+          needsPatternAssign: false,
+        };
+
+  const findingBase = {
     traceId,
     judgeId,
-    judgement,
-    model: deps.llm.modelId,
+    judgeVersion: judge.version,
+    model: call.model,
+    usage: call.usage,
+  };
+  if ("error" in call) {
+    const stored = await deps.judges.upsertFinding(scope, { ...findingBase, error: call.error });
+    return {
+      status: "error",
+      ...base,
+      error: call.error,
+      findingId: stored.findingId,
+      detachedFrom: stored.detachedFrom,
+      findingRevision: stored.revision,
+    };
+  }
+  const stored = await deps.judges.upsertFinding(scope, {
+    ...findingBase,
+    judgement: call.judgement,
   });
-  return { status: "judged", findingId, judgement };
+  return {
+    status: "judged",
+    ...base,
+    judgement: call.judgement,
+    findingId: stored.findingId,
+    detachedFrom: stored.detachedFrom,
+    findingRevision: stored.revision,
+    needsPatternAssign: call.judgement.verdict === "fail",
+  };
+}
+
+/** The model recorded on findings written by a code grader. */
+export const CODE_GRADER_MODEL = "code";
+
+/** Re-validated on read: a row written by older code must not crash grading. */
+function parseStoredCodeConfig(value: unknown): CodeCheckConfig | null {
+  const result = codeCheckConfigSchema.safeParse(value);
+  return result.success ? result.data : null;
+}
+
+/** Folds per-check results into one binary judgement: fails when any check fails. */
+export function codeResultsToJudgement(results: readonly GraderResult[]): Judgement {
+  const failedChecks = results.filter((r) => !r.passed);
+  const failed = failedChecks.length > 0;
+  return {
+    verdict: failed ? "fail" : "pass",
+    category: failed ? "other" : "none",
+    severity: failed ? "medium" : "none",
+    summary: failed ? `Failed: ${failedChecks.map((r) => r.name).join(", ")}`.slice(0, 300) : "",
+    reason: (failed
+      ? failedChecks.map((r) => `${r.name}: ${r.reason}`)
+      : [`All ${results.length} checks passed.`]
+    )
+      .join("\n")
+      .slice(0, 4_000),
+    evidence: [],
+    data: {},
+  };
+}
+
+/** A code grader's run, shaped like an LLM outcome so both paths share the persistence code. */
+function gradeWithCode(
+  codeConfig: unknown,
+  trace: TraceDetail,
+  expected: ExpectedOutput,
+): LlmOutcome & { results: GraderResult[] } {
+  const base = { model: CODE_GRADER_MODEL, usage: emptyUsage() };
+  const config = parseStoredCodeConfig(codeConfig);
+  if (!config) return { ...base, error: "invalid code_config", results: [] };
+  const results = runCodeChecks(trace, config.checks, expected);
+  return { ...base, judgement: codeResultsToJudgement(results), results };
+}
+
+export interface JudgeForEvalInput {
+  judgeId: string;
+  traceId: string;
+  /** The dataset item's expectation: the LLM's reference, or input to `expected_match`. */
+  expectedOutput: ExpectedOutput;
+  /** Pins an LLM judge's version; code graders always use their current checks. */
+  judgeVersion?: number;
+}
+
+export type JudgeForEvalResult =
+  | {
+      status: "graded";
+      result: GraderResult;
+      /** Code graders: one result per check, for drill-down. LLM judges: empty. */
+      checks: GraderResult[];
+      model: string;
+      usage: LlmUsage;
+      costUsd: number;
+    }
+  | { status: "error"; error: string; model: string; usage: LlmUsage; costUsd: number };
+
+/** How an expectation reads to an LLM judge as a reference answer. */
+export function referenceText(expected: ExpectedOutput): string | null {
+  if (expected === null) return null;
+  if ("exact" in expected)
+    return typeof expected.exact === "string" ? expected.exact : JSON.stringify(expected.exact);
+  return JSON.stringify(expected);
+}
+
+/**
+ * Grades one eval trial with one judge and writes NO finding: an LLM judge in eval mode with
+ * the expected output as its reference, or a code grader's checks. A judge that cannot run
+ * returns `error` (excluded from stats), never a grade.
+ */
+export async function judgeForEval(
+  deps: RunJudgeDeps,
+  scope: ProjectScope,
+  input: JudgeForEvalInput,
+): Promise<JudgeForEvalResult> {
+  const none = { model: "", usage: emptyUsage(), costUsd: 0 };
+  const row = await deps.judges.getJudge(scope, input.judgeId);
+  if (!row) return { status: "error", error: "judge not found", ...none };
+
+  if (row.kind === "code") {
+    const trace = await deps.traces.getTrace(scope, input.traceId);
+    if (!trace) return { status: "error", error: "trace not found", ...none };
+    const outcome = gradeWithCode(row.codeConfig, trace, input.expectedOutput);
+    const base = { model: outcome.model, usage: outcome.usage, costUsd: 0 };
+    if ("error" in outcome) return { status: "error", error: outcome.error, ...base };
+    return {
+      status: "graded",
+      result: {
+        grader_id: row.id,
+        grader_type: "code",
+        name: row.name,
+        passed: outcome.judgement.verdict === "pass",
+        reason: outcome.judgement.reason,
+      },
+      checks: outcome.results,
+      ...base,
+    };
+  }
+
+  const run = await runJudge(deps, scope, input.traceId, input.judgeId, {
+    mode: "eval",
+    reference: referenceText(input.expectedOutput),
+    judgeVersion: input.judgeVersion,
+  });
+  if (run.status === "skipped") return { status: "error", error: run.reason, ...none };
+  const base = {
+    model: run.model,
+    usage: run.usage,
+    costUsd: estimateCost(run.model, run.usage.inputTokens, run.usage.outputTokens) ?? 0,
+  };
+  if (run.status === "error") return { status: "error", error: run.error, ...base };
+  return {
+    status: "graded",
+    result: {
+      grader_id: row.id,
+      grader_type: "llm",
+      name: row.name,
+      passed: run.judgement.verdict === "pass",
+      reason: run.judgement.reason,
+    },
+    checks: [],
+    ...base,
+  };
+}
+
+async function resolveJudge(
+  store: JudgeStore,
+  scope: ProjectScope,
+  row: JudgeRow,
+  pinned: number | undefined,
+): Promise<JudgeSpec | null> {
+  const current: JudgeSpec = {
+    id: row.id,
+    name: row.name,
+    version: row.version,
+    prompt: row.prompt,
+    categories: row.categories,
+    outputFields: row.outputFields as OutputField[],
+  };
+  if (pinned === undefined || pinned === row.version) return current;
+  const snapshot = await store.getJudgeVersion(scope, row.id, pinned);
+  if (!snapshot) return null;
+  return {
+    ...current,
+    version: snapshot.version,
+    prompt: snapshot.prompt,
+    categories: snapshot.categories,
+    outputFields: snapshot.outputFields as OutputField[],
+  };
+}
+
+type LlmOutcome = { model: string; usage: LlmUsage } & (
+  | { judgement: Judgement }
+  | { error: string }
+);
+
+export interface JudgeTraceOptions {
+  promptVersion?: JudgePromptVersion;
+  /** `eval` adds the reference answer (if any) and the eval addendum to the prompt. */
+  mode: "production" | "eval";
+  reference?: string | null;
+  /** Precomputed facts (runJudge has them from storage); derived from the trace otherwise. */
+  facts?: TraceFacts;
+  /** The LLM task profile; the benchmark passes `bench` for its longer timeout. */
+  task?: Extract<LlmTask, "judge" | "bench">;
+}
+
+export type JudgeTraceOutcome = LlmOutcome & {
+  /** What the model was shown, so callers can check evidence against it. */
+  rendered: RenderedTrace;
+  /** True when the first answer had problems and a corrective retry was sent. */
+  corrected: boolean;
+};
+
+interface JudgeRequest {
+  system: string;
+  prompt: string;
+  schema: z.ZodType<RawJudgement> | typeof v1JudgementSchema;
+  toRaw: (output: unknown) => RawJudgement;
+  /** v1 has no evidence, so its output can't satisfy the checks a retry would fix. */
+  correctable: boolean;
+}
+
+function buildRequest(
+  version: JudgePromptVersion,
+  judge: JudgeSpec,
+  rendered: RenderedTrace,
+  facts: TraceFacts,
+  options: JudgeTraceOptions,
+): JudgeRequest {
+  if (version === "v1")
+    return {
+      system: V1_JUDGE_SYSTEM_PROMPT,
+      prompt: buildV1JudgeUserMessage(judge.prompt, rendered.text),
+      schema: v1JudgementSchema,
+      toRaw: (o) => fromV1(o as z.infer<typeof v1JudgementSchema>),
+      correctable: false,
+    };
+  return {
+    system: buildJudgeSystemPrompt(TRACE_FORMAT_NOTE),
+    prompt: buildJudgeUserMessage({
+      renderedTrace: rendered.text,
+      traceStats: traceStats(facts),
+      judge,
+      mode: options.mode,
+      reference: options.reference,
+    }),
+    schema: buildJudgementSchema(judge),
+    toRaw: (o) => o as RawJudgement,
+    correctable: true,
+  };
+}
+
+/**
+ * Judges one trace with no storage: render → prompt → LLM → post-validate, with at most
+ * one corrective retry. runJudge wraps it with gating and persistence; the benchmark
+ * calls it directly so it measures exactly what production runs.
+ */
+export async function judgeTrace(
+  llm: LlmClient,
+  trace: TraceDetail,
+  judge: JudgeSpec,
+  options: JudgeTraceOptions,
+): Promise<JudgeTraceOutcome> {
+  const rendered = renderTrace(trace);
+  const facts = options.facts ?? deriveTraceFacts(trace, trace.spans);
+  const request = buildRequest(
+    options.promptVersion ?? DEFAULT_JUDGE_PROMPT_VERSION,
+    judge,
+    rendered,
+    facts,
+    options,
+  );
+  const categoryIds = judge.categories.map((c) => c.id);
+  const ask = (correction?: { previousOutput: unknown; problems: string[] }) =>
+    llm.generateObject({
+      system: request.system,
+      prompt: request.prompt,
+      schema: request.schema as z.ZodType,
+      task: options.task ?? "judge",
+      correction,
+    });
+
+  let first: Awaited<ReturnType<typeof ask>>;
+  try {
+    first = await ask();
+  } catch (err) {
+    return { ...toErrorOutcome(err, llm.modelId), rendered, corrected: false };
+  }
+  const checked = validateJudgement(request.toRaw(first.output), rendered, categoryIds);
+  if (checked.problems.length === 0 || !request.correctable)
+    return {
+      model: first.model,
+      usage: first.usage,
+      judgement: checked.judgement,
+      rendered,
+      corrected: false,
+    };
+
+  try {
+    const second = await ask({ previousOutput: first.output, problems: checked.problems });
+    const rechecked = validateJudgement(request.toRaw(second.output), rendered, categoryIds);
+    // Still imperfect after one retry: keep it with problems normalised away.
+    return {
+      model: second.model,
+      usage: addUsage(first.usage, second.usage),
+      judgement: rechecked.judgement,
+      rendered,
+      corrected: true,
+    };
+  } catch (err) {
+    if (err instanceof LlmError && err.kind === "terminal") throw err;
+    // The retry failed, but the first answer is still a usable (normalised) verdict.
+    return {
+      model: first.model,
+      usage: addUsage(first.usage, err instanceof LlmError ? err.usage : undefined),
+      judgement: checked.judgement,
+      rendered,
+      corrected: true,
+    };
+  }
+}
+
+/** Terminal and non-LLM errors propagate; anything retryable becomes an error outcome. */
+function toErrorOutcome(err: unknown, fallbackModel: string): LlmOutcome {
+  if (!(err instanceof LlmError) || err.kind === "terminal") throw err;
+  return {
+    model: err.model || fallbackModel,
+    usage: err.usage,
+    error: `${err.kind}/${err.reason}: ${err.message}`.slice(0, 2_000),
+  };
+}
+
+const formatCost = (usd: number) => `$${usd.toFixed(usd < 0.01 ? 4 : 2)}`;
+
+/** Whole-run totals shown to the judge next to the trace. */
+export function traceStats(facts: TraceFacts): Record<string, string | number> {
+  return {
+    status: facts.status.toUpperCase(),
+    spans: facts.spanCount,
+    errors: facts.errorCount,
+    duration: `${(facts.durationMs / 1000).toFixed(1)}s`,
+    tokens: facts.tokens,
+    cost: formatCost(facts.cost),
+    models: facts.models.join(", ") || "(none)",
+    tools: facts.toolNames.join(", ") || "(none)",
+  };
 }

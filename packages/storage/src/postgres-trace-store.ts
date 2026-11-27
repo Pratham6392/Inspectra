@@ -1,6 +1,14 @@
-import type { Page, ProjectScope, Span, TraceDetail, TraceSummary } from "@inspectra/core";
+import {
+  deriveTraceFacts,
+  type Page,
+  type ProjectScope,
+  type Span,
+  type TraceDetail,
+  type TraceFacts,
+  type TraceSummary,
+} from "@inspectra/core";
 import { type Database, spans, traces } from "@inspectra/db";
-import { and, asc, desc, eq, ilike, inArray, lt, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import type { TraceQuery, TraceStore } from "./trace-store";
 
 const PREVIEW_CHARS = 300;
@@ -122,6 +130,7 @@ export class PostgresTraceStore implements TraceStore {
       sessionId: pick("sessionId") as string | null,
       userId: pick("userId") as string | null,
       environment: pick("environment") as string | null,
+      evalRunId: pick("evalRunId") as string | null,
       startTime: new Date(agg.startTime),
       endTime: new Date(agg.endTime),
       status: agg.hasError ? ("error" as const) : ("ok" as const),
@@ -145,6 +154,8 @@ export class PostgresTraceStore implements TraceStore {
           sessionId: sql`coalesce(excluded.session_id, ${traces.sessionId})`,
           userId: sql`coalesce(excluded.user_id, ${traces.userId})`,
           environment: sql`coalesce(excluded.environment, ${traces.environment})`,
+          // Like session_id: once any batch says this is an eval trace, it stays one.
+          evalRunId: sql`coalesce(excluded.eval_run_id, ${traces.evalRunId})`,
           startTime: values.startTime,
           endTime: values.endTime,
           status: values.status,
@@ -198,6 +209,9 @@ export class PostgresTraceStore implements TraceStore {
         userId: null,
         environment: null,
         tags: [],
+        evalRunId: row.evalRunId,
+        evalCaseId: attrString(s.attributes, "inspectra.eval.case_id"),
+        evalTrial: attrInt(s.attributes, "inspectra.eval.trial"),
         attributes: s.attributes,
       })),
     };
@@ -207,6 +221,7 @@ export class PostgresTraceStore implements TraceStore {
     const limit = Math.min(Math.max(query.limit ?? 50, 1), 200);
     const conditions = [eq(traces.projectId, scope.projectId)];
 
+    if (!query.includeEval) conditions.push(isNull(traces.evalRunId));
     if (query.status) conditions.push(eq(traces.status, query.status));
     if (query.search) {
       const term = `%${query.search}%`;
@@ -243,6 +258,34 @@ export class PostgresTraceStore implements TraceStore {
     };
   }
 
+  async getTraceFacts(scope: ProjectScope, traceId: string): Promise<TraceFacts | null> {
+    const [row] = await this.db
+      .select()
+      .from(traces)
+      .where(and(eq(traces.projectId, scope.projectId), eq(traces.traceId, traceId)))
+      .limit(1);
+    if (!row) return null;
+    const spanRows = await this.db
+      .select({
+        name: spans.name,
+        kind: spans.kind,
+        model: spans.model,
+        status: spans.status,
+        startTime: spans.startTime,
+        attributes: spans.attributes,
+      })
+      .from(spans)
+      .where(and(eq(spans.projectId, scope.projectId), eq(spans.traceId, traceId)));
+    return deriveTraceFacts(toSummary(row), spanRows);
+  }
+
+  async markSettled(scope: ProjectScope, traceId: string): Promise<void> {
+    await this.db
+      .update(traces)
+      .set({ settledAt: new Date() })
+      .where(and(eq(traces.projectId, scope.projectId), eq(traces.traceId, traceId)));
+  }
+
   /** Fetch several traces at once (used by judges and findings views). */
   async getSummaries(scope: ProjectScope, traceIds: string[]): Promise<TraceSummary[]> {
     if (traceIds.length === 0) return [];
@@ -271,8 +314,19 @@ function toSummary(row: typeof traces.$inferSelect): TraceSummary {
     inputPreview: row.inputPreview,
     outputPreview: row.outputPreview,
     tags: row.tags,
+    evalRunId: row.evalRunId,
   };
 }
+
+const attrString = (attrs: Record<string, unknown>, key: string): string | null => {
+  const v = attrs[key];
+  return typeof v === "string" && v !== "" ? v : null;
+};
+
+const attrInt = (attrs: Record<string, unknown>, key: string): number | null => {
+  const n = Number(attrs[key]);
+  return attrs[key] !== undefined && Number.isInteger(n) && n >= 0 ? n : null;
+};
 
 function encodeCursor(startTime: Date, traceId: string): string {
   return Buffer.from(JSON.stringify([startTime.toISOString(), traceId])).toString("base64url");

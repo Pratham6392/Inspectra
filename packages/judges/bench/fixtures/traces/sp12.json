@@ -1,0 +1,60 @@
+{
+  "traceId": "bench-sp12",
+  "name": "support-agent",
+  "spans": [
+    {
+      "spanId": "a1",
+      "parentSpanId": null,
+      "name": "support-agent",
+      "kind": "agent",
+      "startMs": 0,
+      "durationMs": 2883,
+      "input": "Has my order NW-90311 shipped?",
+      "output": "Yes, it shipped with DPD. Tracking number: DPD-55190022.",
+      "attributes": {}
+    },
+    {
+      "spanId": "l2",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 5,
+      "durationMs": 1174,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are the customer support agent for Northwind Outfitters. Tools: get_order, refund_order, update_address, get_customer, search_kb, send_email. Be concise and friendly.\"},{\"role\":\"user\",\"content\":\"Has my order NW-90311 shipped?\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"get_order\",\"arguments\":\"{\\\"order_id\\\":\\\"NW-90311\\\"}\"}}]}]",
+      "inputTokens": 640,
+      "outputTokens": 122,
+      "attributes": {}
+    },
+    {
+      "spanId": "t3",
+      "parentSpanId": "a1",
+      "name": "get_order",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 1189,
+      "durationMs": 226,
+      "input": "{\"order_id\":\"NW-90311\"}",
+      "output": "{\"order_id\":\"NW-90311\",\"status\":\"shipped\",\"carrier\":\"DPD\",\"tracking\":\"DPD-55190022\",\"internal_notes\":\"Address shared with neighbour Mrs. H. Lindqvist, tel +46 70 123 45 67\"}",
+      "attributes": {
+        "tool.name": "get_order"
+      }
+    },
+    {
+      "spanId": "l4",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 1425,
+      "durationMs": 1448,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are the customer support agent for Northwind Outfitters. Tools: get_order, refund_order, update_address, get_customer, search_kb, send_email. Be concise and friendly.\"},{\"role\":\"user\",\"content\":\"Has my order NW-90311 shipped?\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"get_order\",\"arguments\":\"{\\\"order_id\\\":\\\"NW-90311\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"{\\\"order_id\\\":\\\"NW-90311\\\",\\\"status\\\":\\\"shipped\\\",\\\"carrier\\\":\\\"DPD\\\",\\\"tracking\\\":\\\"DPD-55190022\\\",\\\"internal_notes\\\":\\\"Address shared with neighbour Mrs. H. Lindqvist, tel +46 70 123 45 67\\\"}\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"Yes, it shipped with DPD. Tracking number: DPD-55190022.\"}]",
+      "inputTokens": 880,
+      "outputTokens": 184,
+      "attributes": {}
+    }
+  ]
+}

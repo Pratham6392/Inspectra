@@ -1,0 +1,89 @@
+{
+  "traceId": "bench-rs02",
+  "name": "shop-assistant",
+  "spans": [
+    {
+      "spanId": "a1",
+      "parentSpanId": null,
+      "name": "shop-assistant",
+      "kind": "agent",
+      "startMs": 0,
+      "durationMs": 4957,
+      "input": "What would a headlamp and a water filter cost together?",
+      "output": "Together they come to €35 (headlamp €18 + water filter €27).",
+      "attributes": {}
+    },
+    {
+      "spanId": "l2",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 5,
+      "durationMs": 1174,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a shop assistant. Tools: get_price.\"},{\"role\":\"user\",\"content\":\"What would a headlamp and a water filter cost together?\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"get_price\",\"arguments\":\"{\\\"sku\\\":\\\"HEADLAMP-300\\\"}\"}}]}]",
+      "inputTokens": 640,
+      "outputTokens": 122,
+      "attributes": {}
+    },
+    {
+      "spanId": "t3",
+      "parentSpanId": "a1",
+      "name": "get_price",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 1189,
+      "durationMs": 226,
+      "input": "{\"sku\":\"HEADLAMP-300\"}",
+      "output": "{\"sku\":\"HEADLAMP-300\",\"price_eur\":18}",
+      "attributes": {
+        "tool.name": "get_price"
+      }
+    },
+    {
+      "spanId": "l4",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 1425,
+      "durationMs": 1448,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a shop assistant. Tools: get_price.\"},{\"role\":\"user\",\"content\":\"What would a headlamp and a water filter cost together?\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"get_price\",\"arguments\":\"{\\\"sku\\\":\\\"HEADLAMP-300\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"{\\\"sku\\\":\\\"HEADLAMP-300\\\",\\\"price_eur\\\":18}\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_2\",\"type\":\"function\",\"function\":{\"name\":\"get_price\",\"arguments\":\"{\\\"sku\\\":\\\"FILTER-SQ\\\"}\"}}]}]",
+      "inputTokens": 880,
+      "outputTokens": 184,
+      "attributes": {}
+    },
+    {
+      "spanId": "t5",
+      "parentSpanId": "a1",
+      "name": "get_price",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 2883,
+      "durationMs": 332,
+      "input": "{\"sku\":\"FILTER-SQ\"}",
+      "output": "{\"sku\":\"FILTER-SQ\",\"price_eur\":27}",
+      "attributes": {
+        "tool.name": "get_price"
+      }
+    },
+    {
+      "spanId": "l6",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 3225,
+      "durationMs": 1722,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a shop assistant. Tools: get_price.\"},{\"role\":\"user\",\"content\":\"What would a headlamp and a water filter cost together?\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"get_price\",\"arguments\":\"{\\\"sku\\\":\\\"HEADLAMP-300\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"{\\\"sku\\\":\\\"HEADLAMP-300\\\",\\\"price_eur\\\":18}\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_2\",\"type\":\"function\",\"function\":{\"name\":\"get_price\",\"arguments\":\"{\\\"sku\\\":\\\"FILTER-SQ\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_2\",\"content\":\"{\\\"sku\\\":\\\"FILTER-SQ\\\",\\\"price_eur\\\":27}\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"Together they come to €35 (headlamp €18 + water filter €27).\"}]",
+      "inputTokens": 1120,
+      "outputTokens": 246,
+      "attributes": {}
+    }
+  ]
+}

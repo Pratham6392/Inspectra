@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   doublePrecision,
   index,
@@ -47,6 +48,10 @@ export const traces = pgTable(
     inputPreview: text("input_preview"),
     outputPreview: text("output_preview"),
     tags: text("tags").array().notNull().default([]),
+    /** Set when the trace was produced by an eval run; such traces stay out of production views. */
+    evalRunId: text("eval_run_id"),
+    /** When trace-settle last ran: the trace had stopped receiving spans. */
+    settledAt: timestamp("settled_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -54,6 +59,9 @@ export const traces = pgTable(
     primaryKey({ columns: [t.projectId, t.traceId] }),
     index("traces_project_start_idx").on(t.projectId, t.startTime.desc()),
     index("traces_project_session_idx").on(t.projectId, t.sessionId),
+    index("traces_project_eval_run_idx")
+      .on(t.projectId, t.evalRunId)
+      .where(sql`${t.evalRunId} is not null`),
   ],
 );
 

@@ -4,21 +4,26 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./code-graders": "./src/code-graders.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "bench": "tsx bench/src/run.ts"
   },
   "dependencies": {
     "@inspectra/core": "workspace:*",
     "@inspectra/db": "workspace:*",
     "@inspectra/llm": "workspace:*",
+    "@inspectra/otel": "workspace:*",
     "@inspectra/storage": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@inspectra/config": "workspace:*",
+    "tsx": "^4.23.15",
     "vitest": "^5.1.2"
   }
 }

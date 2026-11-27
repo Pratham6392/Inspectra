@@ -1,10 +1,13 @@
+import { listDatasets } from "@inspectra/evals";
 import { getPatternWithHits } from "@inspectra/patterns";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Button, PageHeader, Panel, SeverityBadge, TextLink } from "@/components/ui";
+import { PatternToDataset } from "@/components/pattern-to-dataset";
+import { Button, PageHeader, Panel, PanelHeader, SeverityBadge, TextLink } from "@/components/ui";
 import { formatRelative } from "@/lib/format";
 import { setPatternStatusAction } from "@/server/actions";
 import { db } from "@/server/db";
+import { savePatternToDatasetAction } from "@/server/eval-actions";
 import { requireProject } from "@/server/session";
 
 export default async function PatternDetailPage({
@@ -14,7 +17,10 @@ export default async function PatternDetailPage({
 }) {
   const { projectId, patternId } = await params;
   const { scope } = await requireProject(projectId);
-  const pattern = await getPatternWithHits(db, scope, patternId);
+  const [pattern, datasets] = await Promise.all([
+    getPatternWithHits(db, scope, patternId),
+    listDatasets(db, scope),
+  ]);
   if (!pattern) notFound();
 
   const setStatus = (status: "open" | "resolved" | "dismissed") =>
@@ -51,6 +57,15 @@ export default async function PatternDetailPage({
       <p className="mb-4 text-sm text-muted">
         {pattern.hitCount} failed traces · judge: {pattern.judgeName} · status: {pattern.status}
       </p>
+      <Panel className="mb-4">
+        <PanelHeader>Regression dataset</PanelHeader>
+        <div className="px-4 py-3">
+          <PatternToDataset
+            datasets={datasets.map((d) => ({ id: d.id, name: d.name }))}
+            action={savePatternToDatasetAction.bind(null, projectId, patternId)}
+          />
+        </div>
+      </Panel>
       <Panel className="divide-y divide-line">
         {pattern.hits.map((hit) => (
           <Link

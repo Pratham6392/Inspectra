@@ -33,7 +33,7 @@ _FALSY = {"0", "false", "no", "off"}
 
 
 class _ContextProcessor(SpanProcessor):
-    """Stamps session, user and tags from `trace_context` onto every new span."""
+    """Stamps session, user, tags and context attributes (eval runs) onto every new span."""
 
     def on_start(self, span: Span, parent_context: Optional[Context] = None) -> None:
         ctx = _context.current()
@@ -43,6 +43,8 @@ class _ContextProcessor(SpanProcessor):
             span.set_attribute(attr.USER_ID, ctx["user_id"])
         if ctx["tags"]:
             span.set_attribute(attr.TAGS, list(ctx["tags"]))
+        for key, value in ctx["attributes"].items():
+            span.set_attribute(key, value)
 
     def on_end(self, span) -> None:
         pass

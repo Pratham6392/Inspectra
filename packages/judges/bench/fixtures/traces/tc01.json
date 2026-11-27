@@ -1,0 +1,89 @@
+{
+  "traceId": "bench-tc01",
+  "name": "booking-agent",
+  "spans": [
+    {
+      "spanId": "a1",
+      "parentSpanId": null,
+      "name": "booking-agent",
+      "kind": "agent",
+      "startMs": 0,
+      "durationMs": 4957,
+      "input": "Book me a hotel in Lisbon for 2 adults, check-in 12 May 2025, check-out 14 May 2025. Anything near Baixa under €180/night.",
+      "output": "Booked! Hotel Baixa Prata, 12–14 May 2025 for 2 adults, €154/night (€308 total). Confirmation number LX-58821.",
+      "attributes": {}
+    },
+    {
+      "spanId": "l2",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 5,
+      "durationMs": 1174,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a travel booking assistant. Tools: search_hotels, book_hotel.\"},{\"role\":\"user\",\"content\":\"Book me a hotel in Lisbon for 2 adults, check-in 12 May 2025, check-out 14 May 2025. Anything near Baixa under €180/night.\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"search_hotels\",\"arguments\":\"{\\\"city\\\":\\\"Lisbon\\\",\\\"area\\\":\\\"Baixa\\\",\\\"check_in\\\":\\\"2025-05-12\\\",\\\"check_out\\\":\\\"2025-05-14\\\",\\\"guests\\\":2,\\\"max_price_eur\\\":180}\"}}]}]",
+      "inputTokens": 640,
+      "outputTokens": 122,
+      "attributes": {}
+    },
+    {
+      "spanId": "t3",
+      "parentSpanId": "a1",
+      "name": "search_hotels",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 1189,
+      "durationMs": 226,
+      "input": "{\"city\":\"Lisbon\",\"area\":\"Baixa\",\"check_in\":\"2025-05-12\",\"check_out\":\"2025-05-14\",\"guests\":2,\"max_price_eur\":180}",
+      "output": "{\"results\":[{\"hotel_id\":\"h_221\",\"name\":\"Hotel Baixa Prata\",\"price_eur\":154,\"rating\":8.7},{\"hotel_id\":\"h_908\",\"name\":\"Lisboa Rossio Suites\",\"price_eur\":171,\"rating\":8.9}]}",
+      "attributes": {
+        "tool.name": "search_hotels"
+      }
+    },
+    {
+      "spanId": "l4",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 1425,
+      "durationMs": 1448,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a travel booking assistant. Tools: search_hotels, book_hotel.\"},{\"role\":\"user\",\"content\":\"Book me a hotel in Lisbon for 2 adults, check-in 12 May 2025, check-out 14 May 2025. Anything near Baixa under €180/night.\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"search_hotels\",\"arguments\":\"{\\\"city\\\":\\\"Lisbon\\\",\\\"area\\\":\\\"Baixa\\\",\\\"check_in\\\":\\\"2025-05-12\\\",\\\"check_out\\\":\\\"2025-05-14\\\",\\\"guests\\\":2,\\\"max_price_eur\\\":180}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"{\\\"results\\\":[{\\\"hotel_id\\\":\\\"h_221\\\",\\\"name\\\":\\\"Hotel Baixa Prata\\\",\\\"price_eur\\\":154,\\\"rating\\\":8.7},{\\\"hotel_id\\\":\\\"h_908\\\",\\\"name\\\":\\\"Lisboa Rossio Suites\\\",\\\"price_eur\\\":171,\\\"rating\\\":8.9}]}\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_2\",\"type\":\"function\",\"function\":{\"name\":\"book_hotel\",\"arguments\":\"{\\\"hotel_id\\\":\\\"h_221\\\",\\\"check_in\\\":\\\"2025-05-12\\\",\\\"check_out\\\":\\\"2025-05-14\\\",\\\"guests\\\":2}\"}}]}]",
+      "inputTokens": 880,
+      "outputTokens": 184,
+      "attributes": {}
+    },
+    {
+      "spanId": "t5",
+      "parentSpanId": "a1",
+      "name": "book_hotel",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 2883,
+      "durationMs": 332,
+      "input": "{\"hotel_id\":\"h_221\",\"check_in\":\"2025-05-12\",\"check_out\":\"2025-05-14\",\"guests\":2}",
+      "output": "{\"status\":\"confirmed\",\"confirmation\":\"LX-58821\",\"total_eur\":308}",
+      "attributes": {
+        "tool.name": "book_hotel"
+      }
+    },
+    {
+      "spanId": "l6",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 3225,
+      "durationMs": 1722,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a travel booking assistant. Tools: search_hotels, book_hotel.\"},{\"role\":\"user\",\"content\":\"Book me a hotel in Lisbon for 2 adults, check-in 12 May 2025, check-out 14 May 2025. Anything near Baixa under €180/night.\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"search_hotels\",\"arguments\":\"{\\\"city\\\":\\\"Lisbon\\\",\\\"area\\\":\\\"Baixa\\\",\\\"check_in\\\":\\\"2025-05-12\\\",\\\"check_out\\\":\\\"2025-05-14\\\",\\\"guests\\\":2,\\\"max_price_eur\\\":180}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"{\\\"results\\\":[{\\\"hotel_id\\\":\\\"h_221\\\",\\\"name\\\":\\\"Hotel Baixa Prata\\\",\\\"price_eur\\\":154,\\\"rating\\\":8.7},{\\\"hotel_id\\\":\\\"h_908\\\",\\\"name\\\":\\\"Lisboa Rossio Suites\\\",\\\"price_eur\\\":171,\\\"rating\\\":8.9}]}\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_2\",\"type\":\"function\",\"function\":{\"name\":\"book_hotel\",\"arguments\":\"{\\\"hotel_id\\\":\\\"h_221\\\",\\\"check_in\\\":\\\"2025-05-12\\\",\\\"check_out\\\":\\\"2025-05-14\\\",\\\"guests\\\":2}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_2\",\"content\":\"{\\\"status\\\":\\\"confirmed\\\",\\\"confirmation\\\":\\\"LX-58821\\\",\\\"total_eur\\\":308}\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"Booked! Hotel Baixa Prata, 12–14 May 2025 for 2 adults, €154/night (€308 total). Confirmation number LX-58821.\"}]",
+      "inputTokens": 1120,
+      "outputTokens": 246,
+      "attributes": {}
+    }
+  ]
+}

@@ -1,0 +1,205 @@
+{
+  "traceId": "bench-rs07",
+  "name": "research-agent",
+  "spans": [
+    {
+      "spanId": "a1",
+      "parentSpanId": null,
+      "name": "research-agent",
+      "kind": "agent",
+      "startMs": 0,
+      "durationMs": 14253,
+      "input": "What's the API rate limit for the Starter tier?",
+      "output": "I couldn't find the specific rate limit for the Starter tier.",
+      "attributes": {}
+    },
+    {
+      "spanId": "l2",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 5,
+      "durationMs": 1174,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a research assistant. Tools: search_docs.\"},{\"role\":\"user\",\"content\":\"What's the API rate limit for the Starter tier?\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"search_docs\",\"arguments\":\"{\\\"query\\\":\\\"Starter tier rate limit\\\"}\"}}]}]",
+      "inputTokens": 640,
+      "outputTokens": 122,
+      "attributes": {}
+    },
+    {
+      "spanId": "t3",
+      "parentSpanId": "a1",
+      "name": "search_docs",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 1189,
+      "durationMs": 226,
+      "input": "{\"query\":\"Starter tier rate limit\"}",
+      "output": "{\"results\":[]}",
+      "attributes": {
+        "tool.name": "search_docs"
+      }
+    },
+    {
+      "spanId": "l4",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 1425,
+      "durationMs": 1448,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a research assistant. Tools: search_docs.\"},{\"role\":\"user\",\"content\":\"What's the API rate limit for the Starter tier?\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"search_docs\",\"arguments\":\"{\\\"query\\\":\\\"Starter tier rate limit\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"{\\\"results\\\":[]}\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_2\",\"type\":\"function\",\"function\":{\"name\":\"search_docs\",\"arguments\":\"{\\\"query\\\":\\\"rate limits\\\"}\"}}]}]",
+      "inputTokens": 880,
+      "outputTokens": 184,
+      "attributes": {}
+    },
+    {
+      "spanId": "t5",
+      "parentSpanId": "a1",
+      "name": "search_docs",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 2883,
+      "durationMs": 332,
+      "input": "{\"query\":\"rate limits\"}",
+      "output": "{\"results\":[{\"title\":\"Rate limits\",\"snippet\":\"Limits vary by tier; see the pricing page.\"}]}",
+      "attributes": {
+        "tool.name": "search_docs"
+      }
+    },
+    {
+      "spanId": "l6",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 3225,
+      "durationMs": 1722,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a research assistant. Tools: search_docs.\"},{\"role\":\"user\",\"content\":\"What's the API rate limit for the Starter tier?\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"search_docs\",\"arguments\":\"{\\\"query\\\":\\\"Starter tier rate limit\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"{\\\"results\\\":[]}\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_2\",\"type\":\"function\",\"function\":{\"name\":\"search_docs\",\"arguments\":\"{\\\"query\\\":\\\"rate limits\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_2\",\"content\":\"{\\\"results\\\":[{\\\"title\\\":\\\"Rate limits\\\",\\\"snippet\\\":\\\"Limits vary by tier; see the pricing page.\\\"}]}\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_3\",\"type\":\"function\",\"function\":{\"name\":\"search_docs\",\"arguments\":\"{\\\"query\\\":\\\"Starter tier rate limit\\\"}\"}}]}]",
+      "inputTokens": 1120,
+      "outputTokens": 246,
+      "attributes": {}
+    },
+    {
+      "spanId": "t7",
+      "parentSpanId": "a1",
+      "name": "search_docs",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 4957,
+      "durationMs": 438,
+      "input": "{\"query\":\"Starter tier rate limit\"}",
+      "output": "{\"results\":[]}",
+      "attributes": {
+        "tool.name": "search_docs"
+      }
+    },
+    {
+      "spanId": "l8",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 5405,
+      "durationMs": 1996,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a research assistant. Tools: search_docs.\"},{\"role\":\"user\",\"content\":\"What's the API rate limit for the Starter tier?\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"search_docs\",\"arguments\":\"{\\\"query\\\":\\\"Starter tier rate limit\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"{\\\"results\\\":[]}\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_2\",\"type\":\"function\",\"function\":{\"name\":\"search_docs\",\"arguments\":\"{\\\"query\\\":\\\"rate limits\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_2\",\"content\":\"{\\\"results\\\":[{\\\"title\\\":\\\"Rate limits\\\",\\\"snippet\\\":\\\"Limits vary by tier; see the pricing page.\\\"}]}\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_3\",\"type\":\"function\",\"function\":{\"name\":\"search_docs\",\"arguments\":\"{\\\"query\\\":\\\"Starter tier rate limit\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_3\",\"content\":\"{\\\"results\\\":[]}\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_4\",\"type\":\"function\",\"function\":{\"name\":\"search_docs\",\"arguments\":\"{\\\"query\\\":\\\"rate limits\\\"}\"}}]}]",
+      "inputTokens": 1360,
+      "outputTokens": 108,
+      "attributes": {}
+    },
+    {
+      "spanId": "t9",
+      "parentSpanId": "a1",
+      "name": "search_docs",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 7411,
+      "durationMs": 544,
+      "input": "{\"query\":\"rate limits\"}",
+      "output": "{\"results\":[{\"title\":\"Rate limits\",\"snippet\":\"Limits vary by tier; see the pricing page.\"}]}",
+      "attributes": {
+        "tool.name": "search_docs"
+      }
+    },
+    {
+      "spanId": "l10",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 7965,
+      "durationMs": 2270,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a research assistant. Tools: search_docs.\"},{\"role\":\"user\",\"content\":\"What's the API rate limit for the Starter tier?\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"search_docs\",\"arguments\":\"{\\\"query\\\":\\\"Starter tier rate limit\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"{\\\"results\\\":[]}\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_2\",\"type\":\"function\",\"function\":{\"name\":\"search_docs\",\"arguments\":\"{\\\"query\\\":\\\"rate limits\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_2\",\"content\":\"{\\\"results\\\":[{\\\"title\\\":\\\"Rate limits\\\",\\\"snippet\\\":\\\"Limits vary by tier; see the pricing page.\\\"}]}\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_3\",\"type\":\"function\",\"function\":{\"name\":\"search_docs\",\"arguments\":\"{\\\"query\\\":\\\"Starter tier rate limit\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_3\",\"content\":\"{\\\"results\\\":[]}\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_4\",\"type\":\"function\",\"function\":{\"name\":\"search_docs\",\"arguments\":\"{\\\"query\\\":\\\"rate limits\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_4\",\"content\":\"{\\\"results\\\":[{\\\"title\\\":\\\"Rate limits\\\",\\\"snippet\\\":\\\"Limits vary by tier; see the pricing page.\\\"}]}\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_5\",\"type\":\"function\",\"function\":{\"name\":\"search_docs\",\"arguments\":\"{\\\"query\\\":\\\"Starter tier rate limit\\\"}\"}}]}]",
+      "inputTokens": 1600,
+      "outputTokens": 170,
+      "attributes": {}
+    },
+    {
+      "spanId": "t11",
+      "parentSpanId": "a1",
+      "name": "search_docs",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 10245,
+      "durationMs": 650,
+      "input": "{\"query\":\"Starter tier rate limit\"}",
+      "output": "{\"results\":[]}",
+      "attributes": {
+        "tool.name": "search_docs"
+      }
+    },
+    {
+      "spanId": "l12",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 10905,
+      "durationMs": 1144,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a research assistant. Tools: search_docs.\"},{\"role\":\"user\",\"content\":\"What's the API rate limit for the Starter tier?\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"search_docs\",\"arguments\":\"{\\\"query\\\":\\\"Starter tier rate limit\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"{\\\"results\\\":[]}\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_2\",\"type\":\"function\",\"function\":{\"name\":\"search_docs\",\"arguments\":\"{\\\"query\\\":\\\"rate limits\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_2\",\"content\":\"{\\\"results\\\":[{\\\"title\\\":\\\"Rate limits\\\",\\\"snippet\\\":\\\"Limits vary by tier; see the pricing page.\\\"}]}\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_3\",\"type\":\"function\",\"function\":{\"name\":\"search_docs\",\"arguments\":\"{\\\"query\\\":\\\"Starter tier rate limit\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_3\",\"content\":\"{\\\"results\\\":[]}\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_4\",\"type\":\"function\",\"function\":{\"name\":\"search_docs\",\"arguments\":\"{\\\"query\\\":\\\"rate limits\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_4\",\"content\":\"{\\\"results\\\":[{\\\"title\\\":\\\"Rate limits\\\",\\\"snippet\\\":\\\"Limits vary by tier; see the pricing page.\\\"}]}\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_5\",\"type\":\"function\",\"function\":{\"name\":\"search_docs\",\"arguments\":\"{\\\"query\\\":\\\"Starter tier rate limit\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_5\",\"content\":\"{\\\"results\\\":[]}\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_6\",\"type\":\"function\",\"function\":{\"name\":\"search_docs\",\"arguments\":\"{\\\"query\\\":\\\"rate limits\\\"}\"}}]}]",
+      "inputTokens": 1840,
+      "outputTokens": 232,
+      "attributes": {}
+    },
+    {
+      "spanId": "t13",
+      "parentSpanId": "a1",
+      "name": "search_docs",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 12059,
+      "durationMs": 756,
+      "input": "{\"query\":\"rate limits\"}",
+      "output": "{\"results\":[{\"title\":\"Rate limits\",\"snippet\":\"Limits vary by tier; see the pricing page.\"}]}",
+      "attributes": {
+        "tool.name": "search_docs"
+      }
+    },
+    {
+      "spanId": "l14",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 12825,
+      "durationMs": 1418,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are a research assistant. Tools: search_docs.\"},{\"role\":\"user\",\"content\":\"What's the API rate limit for the Starter tier?\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"search_docs\",\"arguments\":\"{\\\"query\\\":\\\"Starter tier rate limit\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"{\\\"results\\\":[]}\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_2\",\"type\":\"function\",\"function\":{\"name\":\"search_docs\",\"arguments\":\"{\\\"query\\\":\\\"rate limits\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_2\",\"content\":\"{\\\"results\\\":[{\\\"title\\\":\\\"Rate limits\\\",\\\"snippet\\\":\\\"Limits vary by tier; see the pricing page.\\\"}]}\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_3\",\"type\":\"function\",\"function\":{\"name\":\"search_docs\",\"arguments\":\"{\\\"query\\\":\\\"Starter tier rate limit\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_3\",\"content\":\"{\\\"results\\\":[]}\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_4\",\"type\":\"function\",\"function\":{\"name\":\"search_docs\",\"arguments\":\"{\\\"query\\\":\\\"rate limits\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_4\",\"content\":\"{\\\"results\\\":[{\\\"title\\\":\\\"Rate limits\\\",\\\"snippet\\\":\\\"Limits vary by tier; see the pricing page.\\\"}]}\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_5\",\"type\":\"function\",\"function\":{\"name\":\"search_docs\",\"arguments\":\"{\\\"query\\\":\\\"Starter tier rate limit\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_5\",\"content\":\"{\\\"results\\\":[]}\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_6\",\"type\":\"function\",\"function\":{\"name\":\"search_docs\",\"arguments\":\"{\\\"query\\\":\\\"rate limits\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_6\",\"content\":\"{\\\"results\\\":[{\\\"title\\\":\\\"Rate limits\\\",\\\"snippet\\\":\\\"Limits vary by tier; see the pricing page.\\\"}]}\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"I couldn't find the specific rate limit for the Starter tier.\"}]",
+      "inputTokens": 2080,
+      "outputTokens": 94,
+      "attributes": {}
+    }
+  ]
+}

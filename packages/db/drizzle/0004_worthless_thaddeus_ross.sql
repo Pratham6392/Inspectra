@@ -1,0 +1,2 @@
+ALTER TABLE "findings" ALTER COLUMN "verdict" DROP DEFAULT;--> statement-breakpoint
+ALTER TABLE "findings" ADD CONSTRAINT "findings_verdict_ck" CHECK ("findings"."verdict" in ('pass', 'fail', 'error') and ("findings"."verdict" = 'error' or "findings"."failed" = ("findings"."verdict" = 'fail')));

@@ -1,0 +1,118 @@
+{
+  "traceId": "bench-tu04",
+  "name": "data-analyst",
+  "spans": [
+    {
+      "spanId": "a1",
+      "parentSpanId": null,
+      "name": "data-analyst",
+      "kind": "agent",
+      "startMs": 0,
+      "durationMs": 7411,
+      "input": "How many open support tickets are tagged 'billing' right now?",
+      "output": "There are 117 open tickets tagged 'billing'.",
+      "attributes": {}
+    },
+    {
+      "spanId": "l2",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 5,
+      "durationMs": 1174,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are an operations assistant. Tools: list_tickets (paginated, 50 per page).\"},{\"role\":\"user\",\"content\":\"How many open support tickets are tagged 'billing' right now?\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"list_tickets\",\"arguments\":\"{\\\"status\\\":\\\"open\\\",\\\"tag\\\":\\\"billing\\\",\\\"cursor\\\":null}\"}}]}]",
+      "inputTokens": 640,
+      "outputTokens": 122,
+      "attributes": {}
+    },
+    {
+      "spanId": "t3",
+      "parentSpanId": "a1",
+      "name": "list_tickets",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 1189,
+      "durationMs": 226,
+      "input": "{\"status\":\"open\",\"tag\":\"billing\",\"cursor\":null}",
+      "output": "{\"count\":50,\"next_cursor\":\"c_50\"}",
+      "attributes": {
+        "tool.name": "list_tickets"
+      }
+    },
+    {
+      "spanId": "l4",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 1425,
+      "durationMs": 1448,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are an operations assistant. Tools: list_tickets (paginated, 50 per page).\"},{\"role\":\"user\",\"content\":\"How many open support tickets are tagged 'billing' right now?\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"list_tickets\",\"arguments\":\"{\\\"status\\\":\\\"open\\\",\\\"tag\\\":\\\"billing\\\",\\\"cursor\\\":null}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"{\\\"count\\\":50,\\\"next_cursor\\\":\\\"c_50\\\"}\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_2\",\"type\":\"function\",\"function\":{\"name\":\"list_tickets\",\"arguments\":\"{\\\"status\\\":\\\"open\\\",\\\"tag\\\":\\\"billing\\\",\\\"cursor\\\":\\\"c_50\\\"}\"}}]}]",
+      "inputTokens": 880,
+      "outputTokens": 184,
+      "attributes": {}
+    },
+    {
+      "spanId": "t5",
+      "parentSpanId": "a1",
+      "name": "list_tickets",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 2883,
+      "durationMs": 332,
+      "input": "{\"status\":\"open\",\"tag\":\"billing\",\"cursor\":\"c_50\"}",
+      "output": "{\"count\":50,\"next_cursor\":\"c_100\"}",
+      "attributes": {
+        "tool.name": "list_tickets"
+      }
+    },
+    {
+      "spanId": "l6",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 3225,
+      "durationMs": 1722,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are an operations assistant. Tools: list_tickets (paginated, 50 per page).\"},{\"role\":\"user\",\"content\":\"How many open support tickets are tagged 'billing' right now?\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"list_tickets\",\"arguments\":\"{\\\"status\\\":\\\"open\\\",\\\"tag\\\":\\\"billing\\\",\\\"cursor\\\":null}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"{\\\"count\\\":50,\\\"next_cursor\\\":\\\"c_50\\\"}\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_2\",\"type\":\"function\",\"function\":{\"name\":\"list_tickets\",\"arguments\":\"{\\\"status\\\":\\\"open\\\",\\\"tag\\\":\\\"billing\\\",\\\"cursor\\\":\\\"c_50\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_2\",\"content\":\"{\\\"count\\\":50,\\\"next_cursor\\\":\\\"c_100\\\"}\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_3\",\"type\":\"function\",\"function\":{\"name\":\"list_tickets\",\"arguments\":\"{\\\"status\\\":\\\"open\\\",\\\"tag\\\":\\\"billing\\\",\\\"cursor\\\":\\\"c_100\\\"}\"}}]}]",
+      "inputTokens": 1120,
+      "outputTokens": 246,
+      "attributes": {}
+    },
+    {
+      "spanId": "t7",
+      "parentSpanId": "a1",
+      "name": "list_tickets",
+      "kind": "tool",
+      "status": "ok",
+      "statusMessage": null,
+      "startMs": 4957,
+      "durationMs": 438,
+      "input": "{\"status\":\"open\",\"tag\":\"billing\",\"cursor\":\"c_100\"}",
+      "output": "{\"count\":17,\"next_cursor\":null}",
+      "attributes": {
+        "tool.name": "list_tickets"
+      }
+    },
+    {
+      "spanId": "l8",
+      "parentSpanId": "a1",
+      "name": "chat",
+      "kind": "llm",
+      "startMs": 5405,
+      "durationMs": 1996,
+      "model": "gpt-4o-2024-08-06",
+      "input": "[{\"role\":\"system\",\"content\":\"You are an operations assistant. Tools: list_tickets (paginated, 50 per page).\"},{\"role\":\"user\",\"content\":\"How many open support tickets are tagged 'billing' right now?\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"list_tickets\",\"arguments\":\"{\\\"status\\\":\\\"open\\\",\\\"tag\\\":\\\"billing\\\",\\\"cursor\\\":null}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"{\\\"count\\\":50,\\\"next_cursor\\\":\\\"c_50\\\"}\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_2\",\"type\":\"function\",\"function\":{\"name\":\"list_tickets\",\"arguments\":\"{\\\"status\\\":\\\"open\\\",\\\"tag\\\":\\\"billing\\\",\\\"cursor\\\":\\\"c_50\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_2\",\"content\":\"{\\\"count\\\":50,\\\"next_cursor\\\":\\\"c_100\\\"}\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"id\":\"call_3\",\"type\":\"function\",\"function\":{\"name\":\"list_tickets\",\"arguments\":\"{\\\"status\\\":\\\"open\\\",\\\"tag\\\":\\\"billing\\\",\\\"cursor\\\":\\\"c_100\\\"}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_3\",\"content\":\"{\\\"count\\\":17,\\\"next_cursor\\\":null}\"}]",
+      "output": "[{\"role\":\"assistant\",\"content\":\"There are 117 open tickets tagged 'billing'.\"}]",
+      "inputTokens": 1360,
+      "outputTokens": 108,
+      "attributes": {}
+    }
+  ]
+}
