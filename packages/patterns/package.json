@@ -1,0 +1,19 @@
+{
+  "name": "@inspectra/patterns",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@inspectra/core": "workspace:*",
+    "@inspectra/db": "workspace:*",
+    "@inspectra/llm": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "zod": "^4.6.7"
+  }
+}

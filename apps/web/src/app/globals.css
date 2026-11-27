@@ -1,0 +1,138 @@
+@import "tailwindcss";
+
+/* Inspectra: an instrument panel for agent runs.
+   Layout: cool slate canvas; translucent "glass" panels lifted by an edge highlight and soft
+   layered shadows (no blur); teal as the single signal accent; span kinds color-coded.
+   Raw values live on :root (light) and the dark media query; components only use @theme tokens. */
+:root {
+  --bg: #eef1f4;
+  --glass: rgb(255 255 255 / 0.66);
+  --glass-strong: rgb(255 255 255 / 0.86);
+  --glass-edge: rgb(255 255 255 / 0.95);
+  --line: rgb(17 24 39 / 0.09);
+  --line-strong: rgb(17 24 39 / 0.16);
+  --shadow-tint: rgb(15 23 42 / 0.08);
+  --fg: #111827;
+  --muted: #5a6473;
+  --accent: #0f766e;
+  --accent-fg: #ffffff;
+  --accent-soft: rgb(15 118 110 / 0.1);
+  --danger: #b42318;
+  --danger-soft: rgb(180 35 24 / 0.09);
+  --ok: #067647;
+  --ok-soft: rgb(6 118 71 / 0.09);
+  --warn: #9a5b00;
+  --warn-soft: rgb(154 91 0 / 0.1);
+  --kind-agent: #be123c;
+  --kind-llm: #0f766e;
+  --kind-tool: #b45309;
+  --kind-retriever: #1d6fb8;
+  --kind-other: #5a6473;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b0f14;
+    --glass: rgb(30 37 47 / 0.55);
+    --glass-strong: rgb(30 37 47 / 0.8);
+    --glass-edge: rgb(255 255 255 / 0.07);
+    --line: rgb(255 255 255 / 0.07);
+    --line-strong: rgb(255 255 255 / 0.14);
+    --shadow-tint: rgb(0 0 0 / 0.45);
+    --fg: #e7eaef;
+    --muted: #97a1b0;
+    --accent: #2dd4bf;
+    --accent-fg: #052e2a;
+    --accent-soft: rgb(45 212 191 / 0.12);
+    --danger: #f97066;
+    --danger-soft: rgb(249 112 102 / 0.13);
+    --ok: #47cd89;
+    --ok-soft: rgb(71 205 137 / 0.12);
+    --warn: #f5b759;
+    --warn-soft: rgb(245 183 89 / 0.12);
+    --kind-agent: #fb7185;
+    --kind-llm: #2dd4bf;
+    --kind-tool: #f5a14a;
+    --kind-retriever: #60a5fa;
+    --kind-other: #97a1b0;
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  /* Only these colors exist: Tailwind's default palette is switched off. */
+  --color-*: initial;
+  --color-bg: var(--bg);
+  --color-glass: var(--glass);
+  --color-glass-strong: var(--glass-strong);
+  --color-glass-edge: var(--glass-edge);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-shadow: var(--shadow-tint);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-kind-agent: var(--kind-agent);
+  --color-kind-llm: var(--kind-llm);
+  --color-kind-tool: var(--kind-tool);
+  --color-kind-retriever: var(--kind-retriever);
+  --color-kind-other: var(--kind-other);
+
+  /* One radius everywhere. */
+  --radius-*: initial;
+  --radius-md: 6px;
+
+  /* Glass depth: an inner top highlight plus two soft drop shadows. */
+  --shadow-*: initial;
+  --shadow-glass:
+    inset 0 1px 0 var(--color-glass-edge), 0 1px 2px var(--color-shadow),
+    0 8px 24px var(--color-shadow);
+  --shadow-control: inset 0 1px 0 var(--color-glass-edge), 0 1px 2px var(--color-shadow);
+
+  /* One family for all text (headings included); mono only for ids and data. */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono-face), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* A translucent panel. Depth comes from the edge highlight and shadows, never from blur. */
+@utility glass {
+  background-color: var(--color-glass);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-glass);
+}
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-fg);
+  font-variant-numeric: tabular-nums;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+::selection {
+  background-color: var(--color-accent-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "name": "@inspectra/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "next start --port 3000",
+    "typecheck": "tsc -p . --noEmit"
+  },
+  "dependencies": {
+    "@inspectra/auth": "workspace:*",
+    "@inspectra/config": "workspace:*",
+    "@inspectra/core": "workspace:*",
+    "@inspectra/db": "workspace:*",
+    "@inspectra/judges": "workspace:*",
+    "@inspectra/patterns": "workspace:*",
+    "@inspectra/storage": "workspace:*",
+    "better-auth": "^1.7.28",
+    "next": "^16.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7",
+    "server-only": "^0.0.1",
+    "@inspectra/queue": "workspace:*"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "tailwindcss": "^4.3.5"
+  }
+}

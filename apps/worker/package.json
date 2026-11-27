@@ -1,0 +1,27 @@
+{
+  "name": "@inspectra/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "tsx src/main.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@inspectra/config": "workspace:*",
+    "@inspectra/core": "workspace:*",
+    "@inspectra/db": "workspace:*",
+    "@inspectra/judges": "workspace:*",
+    "@inspectra/llm": "workspace:*",
+    "@inspectra/otel": "workspace:*",
+    "@inspectra/patterns": "workspace:*",
+    "@inspectra/queue": "workspace:*",
+    "@inspectra/storage": "workspace:*",
+    "bullmq": "^6.7.10",
+    "pino": "^10.4.0"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15"
+  }
+}

@@ -1,0 +1,28 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "inspectra"
+version = "0.1.0"
+description = "Python SDK for Inspectra: observability and failure detection for AI agents"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+dependencies = [
+    "opentelemetry-api>=1.25",
+    "opentelemetry-sdk>=1.25",
+    "opentelemetry-exporter-otlp-proto-http>=1.25",
+    # OpenInference instrumentors that support Python 3.9 break on wrapt 2.x.
+    'wrapt<2; python_version < "3.10"',
+]
+
+[project.optional-dependencies]
+openai = ["openinference-instrumentation-openai"]
+anthropic = ["openinference-instrumentation-anthropic"]
+google-genai = ["openinference-instrumentation-google-genai"]
+langchain = ["openinference-instrumentation-langchain"]
+pydantic-ai = ["openinference-instrumentation-pydantic-ai"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/inspectra"]

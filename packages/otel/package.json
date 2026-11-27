@@ -1,0 +1,20 @@
+{
+  "name": "@inspectra/otel",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@inspectra/core": "workspace:*",
+    "protobufjs": "^8.8.1"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}

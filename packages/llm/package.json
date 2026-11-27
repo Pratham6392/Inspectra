@@ -1,0 +1,18 @@
+{
+  "name": "@inspectra/llm",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@inspectra/core": "workspace:*",
+    "@ai-sdk/google": "^4.0.128",
+    "ai": "^7.0.183",
+    "zod": "^4.6.7"
+  }
+}
