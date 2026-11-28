@@ -14,3 +14,4 @@ sdks/python/.venv/
 sdks/python/**/__pycache__/
 sdks/python/dist/
 sdks/python/*.egg-info/
+CLAUDE.md
