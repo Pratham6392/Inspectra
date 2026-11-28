@@ -5,10 +5,11 @@ import {
   parseRecordedMessages,
   rootInput,
 } from "@inspectra/evals";
-import { listFindingsForTrace } from "@inspectra/judges";
+import { listFindingsForTrace, orderSpans } from "@inspectra/judges";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AnnotationControl, FindingAgreement } from "@/components/annotation-control";
+import { CitedText } from "@/components/cited-text";
 import { ReplayPanel } from "@/components/replay-panel";
 import { SaveToDataset } from "@/components/save-to-dataset";
 import {
@@ -33,29 +34,40 @@ import { requireProject } from "@/server/session";
 
 interface Row {
   span: Span;
+  /** The step number judges cite as [n]. */
+  n: number;
   depth: number;
 }
 
-/** Depth-first order so the list reads as a tree. Orphans attach at the root. */
-function toTree(spans: Span[]): Row[] {
-  const ids = new Set(spans.map((s) => s.spanId));
-  const children = new Map<string | null, Span[]>();
-  for (const s of spans) {
-    const parent = s.parentSpanId && ids.has(s.parentSpanId) ? s.parentSpanId : null;
-    children.set(parent, [...(children.get(parent) ?? []), s]);
-  }
-  const rows: Row[] = [];
-  const visit = (parent: string | null, depth: number) => {
-    const list = (children.get(parent) ?? []).sort(
-      (a, b) => a.startTime.getTime() - b.startTime.getTime(),
-    );
-    for (const s of list) {
-      rows.push({ span: s, depth });
-      visit(s.spanId, depth + 1);
-    }
+/**
+ * Steps in the exact order and numbering the judges saw (`orderSpans`, the same function the
+ * trace renderer uses), so a citation like [3] in a judge's reason points at step 3 here.
+ */
+function toRows(spans: Span[]): Row[] {
+  const depthOf = new Map<number, number>();
+  return orderSpans(spans).map(({ span, n, parentN }) => {
+    const depth = parentN === null ? 0 : (depthOf.get(parentN) ?? 0) + 1;
+    depthOf.set(n, depth);
+    return { span, n, depth };
+  });
+}
+
+/**
+ * Maps a finding's cited numbers to spans. Evidence stores the span id the judge actually
+ * cited, which wins if spans arrived after judging and shifted the numbering.
+ */
+function citationResolver(
+  rows: Row[],
+  evidence: readonly { n: number; spanId: string }[],
+  hrefForSpan: (spanId: string) => string,
+) {
+  const spanIds = new Set(rows.map((r) => r.span.spanId));
+  const byNumber = new Map(rows.map((r) => [r.n, r.span.spanId]));
+  for (const e of evidence) if (spanIds.has(e.spanId)) byNumber.set(e.n, e.spanId);
+  return (n: number) => {
+    const spanId = byNumber.get(n);
+    return spanId ? hrefForSpan(spanId) : null;
   };
-  visit(null, 0);
-  return rows;
 }
 
 export default async function TraceDetailPage({
@@ -80,11 +92,13 @@ export default async function TraceDetailPage({
   const humanFailedFor = (judgeId: string) =>
     annotations.find((a) => a.judgeId === judgeId)?.failed ?? null;
 
-  const rows = toTree(trace.spans);
-  const selected = rows.find((r) => r.span.spanId === selectedId)?.span ?? rows[0]?.span;
+  const rows = toRows(trace.spans);
+  const selectedRow = rows.find((r) => r.span.spanId === selectedId) ?? rows[0];
+  const selected = selectedRow?.span;
   const traceStart = trace.startTime.getTime();
   const traceDuration = Math.max(1, trace.endTime.getTime() - traceStart);
   const base = `/projects/${projectId}/traces/${traceId}`;
+  const hrefForSpan = (spanId: string) => `${base}?span=${spanId}`;
 
   return (
     <>
@@ -135,7 +149,16 @@ export default async function TraceDetailPage({
                   </TextLink>
                   {finding.failed && finding.summary ? `: ${finding.summary}` : ""}
                 </div>
-                <p className="mt-0.5 text-muted">{finding.reason || finding.error}</p>
+                <p className="mt-0.5 text-muted">
+                  {finding.reason ? (
+                    <CitedText
+                      text={finding.reason}
+                      hrefFor={citationResolver(rows, finding.evidence, hrefForSpan)}
+                    />
+                  ) : (
+                    finding.error
+                  )}
+                </p>
               </div>
               {finding.failed && <SeverityBadge severity={finding.severity} />}
               {finding.verdict !== "error" && (
@@ -156,18 +179,24 @@ export default async function TraceDetailPage({
         <Panel className="overflow-hidden">
           <PanelHeader>Steps</PanelHeader>
           <ul>
-            {rows.map(({ span, depth }) => {
+            {rows.map(({ span, n, depth }) => {
               const left = ((span.startTime.getTime() - traceStart) / traceDuration) * 100;
               const width = Math.max(1, (span.durationMs / traceDuration) * 100);
               const active = span.spanId === selected?.spanId;
               return (
                 <li key={span.spanId}>
                   <Link
-                    href={`${base}?span=${span.spanId}`}
+                    href={hrefForSpan(span.spanId)}
                     scroll={false}
                     className={`block px-4 py-2 ${active ? "bg-accent-soft" : "hover:bg-glass-strong"}`}
                   >
                     <div className="flex items-center gap-2" style={{ paddingLeft: depth * 16 }}>
+                      <span
+                        className="w-7 shrink-0 text-right font-mono text-xs text-muted"
+                        title={`Step ${n}: judges cite this as [${n}]`}
+                      >
+                        [{n}]
+                      </span>
                       <KindBadge kind={span.kind} />
                       <span className="min-w-0 flex-1 truncate text-sm">{span.name}</span>
                       {span.status === "error" && (
@@ -178,7 +207,7 @@ export default async function TraceDetailPage({
                     {/* Timing bar: where this step sits within the whole run. */}
                     <div
                       className="mt-1.5 h-1 rounded-md bg-line"
-                      style={{ marginLeft: depth * 16 }}
+                      style={{ marginLeft: depth * 16 + 36 }}
                     >
                       <div
                         className={`h-1 rounded-md ${kindFillClass(span.kind)}`}
@@ -192,7 +221,14 @@ export default async function TraceDetailPage({
           </ul>
         </Panel>
 
-        {selected && <SpanDetail span={selected} projectId={projectId} traceId={traceId} />}
+        {selectedRow && (
+          <SpanDetail
+            span={selectedRow.span}
+            n={selectedRow.n}
+            projectId={projectId}
+            traceId={traceId}
+          />
+        )}
       </div>
     </>
   );
@@ -200,10 +236,12 @@ export default async function TraceDetailPage({
 
 function SpanDetail({
   span,
+  n,
   projectId,
   traceId,
 }: {
   span: Span;
+  n: number;
   projectId: string;
   traceId: string;
 }) {
@@ -211,6 +249,7 @@ function SpanDetail({
   return (
     <Panel className="min-w-0 lg:sticky lg:top-4 lg:self-start">
       <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
+        <span className="font-mono text-xs text-muted">[{n}]</span>
         <KindBadge kind={span.kind} />
         <span className="min-w-0 flex-1 truncate font-medium">{span.name}</span>
         <StatusBadge status={span.status} />

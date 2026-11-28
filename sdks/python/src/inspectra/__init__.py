@@ -15,8 +15,13 @@ from ._decorators import observe, update_span
 from ._evals import EvalResult, evaluate
 from ._http import InspectraAPIError
 from ._instrumentation import instrument
+from ._propagation import ContextThreadPoolExecutor, bind_context, continue_trace, get_trace_headers
 
 __all__ = [
+    "bind_context",
+    "ContextThreadPoolExecutor",
+    "get_trace_headers",
+    "continue_trace",
     "init",
     "flush",
     "shutdown",

@@ -50,6 +50,35 @@ inspectra.flush()       # in short scripts, before exit
 | `trace_context(session_id, user_id, tags)` | Group runs by conversation and user |
 | `enabled_integrations()` | Which libraries are being auto-traced |
 | `flush()` / `shutdown()` | Send buffered spans now |
+| `bind_context(fn)` / `ContextThreadPoolExecutor` | Keep spans in the same trace when work runs in other threads |
+| `get_trace_headers()` / `continue_trace(headers)` | Continue one trace across processes and services |
+
+## Async, streaming, threads and other processes
+
+A span finds its parent through Python `contextvars`. Here is how each case behaves:
+
+| Case | What to do |
+|---|---|
+| `async def` functions | Nothing. `@observe` awaits them, so the span covers the whole call |
+| Parallel async calls (`asyncio.gather`, `create_task`) | Nothing. asyncio copies the context into each task, so they show as siblings under the right parent |
+| Streaming: generators and async generators (`yield`) | Nothing. The span stays open until the stream is consumed. String chunks are joined into the output, other items become a list. Closing early is marked `inspectra.stream.closed_early` |
+| `asyncio.to_thread(...)` | Nothing. Python copies the context |
+| Plain threads, `ThreadPoolExecutor` | Use `inspectra.ContextThreadPoolExecutor` or wrap the target in `inspectra.bind_context(fn)`. Otherwise the thread's spans start a new trace |
+| Another process or service (Celery, a queue, an HTTP call) | Send `inspectra.get_trace_headers()` with the work and wrap the remote side in `with inspectra.continue_trace(headers):`. This uses W3C `traceparent` plus the session, user and tags |
+| Fire-and-forget tasks (`create_task` without `await`) | They are traced with the right parent, but can finish after the parent span. The trace view then shows them running past their parent's end time. `await` them if that matters |
+
+```python
+# Threads
+with inspectra.ContextThreadPoolExecutor(max_workers=4) as pool:
+    results = list(pool.map(lookup_order, order_ids))
+
+# Across processes
+headers = inspectra.get_trace_headers()          # sender, inside a traced function
+queue.publish({"order_id": "A100", "trace": headers})
+
+with inspectra.continue_trace(message["trace"]):  # worker
+    process(message)
+```
 
 ## Settings
 
