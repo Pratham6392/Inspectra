@@ -1,8 +1,14 @@
+
 # Inspectra
 
 Observability and evaluation for AI agents. Inspectra records what your agent does, checks
 whether it got it right, groups the failures that keep coming back, and lets you prove a fix
 works before you ship it.
+
+
+https://github.com/user-attachments/assets/364ad1a0-14ba-447a-af2e-2cdbffc33549
+
+
 
 ## The problem
 
