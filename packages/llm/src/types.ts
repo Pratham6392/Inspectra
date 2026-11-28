@@ -6,7 +6,20 @@ export type LlmProvider = "gemini" | "anthropic";
  * Why a call is made. The task picks the per-attempt timeout and the thinking
  * level, so callers state intent instead of tuning provider knobs.
  */
-export type LlmTask = "judge" | "group" | "validate" | "bench" | "replay";
+export type LlmTask =
+  | "judge"
+  | "judge_check"
+  | "judge_confirm"
+  | "group"
+  | "validate"
+  | "bench"
+  | "replay";
+
+/**
+ * Which models a call may use. `primary` is the strong model and its fallback; `screen` is the
+ * cheap model used to pre-screen judgements, falling back to the primary if it is unavailable.
+ */
+export type ModelTier = "primary" | "screen";
 
 /** Token counts summed over every attempt of one call (failed attempts are billed too). */
 export interface LlmUsage {
@@ -31,8 +44,16 @@ export interface LlmCorrection {
 export interface GenerateObjectArgs<S extends z.ZodType> {
   system: string;
   prompt: string;
+  /**
+   * Text sent before `prompt` in the same user turn and marked cacheable. Callers put the part
+   * that repeats across calls here (the rendered trace) so providers can reuse it: Gemini caches
+   * identical prefixes implicitly, Anthropic gets an explicit cache breakpoint.
+   */
+  cachePrefix?: string;
   schema: S;
   task: LlmTask;
+  /** Defaults to `primary`. `screen` uses the cheap model when one is configured. */
+  tier?: ModelTier;
   correction?: LlmCorrection;
 }
 
@@ -51,6 +72,8 @@ export interface LlmClient {
   readonly provider: LlmProvider;
   /** The primary generation model. Results report the model that actually answered. */
   readonly modelId: string;
+  /** The cheap model for `tier: "screen"`, or null when none is configured (no cascade). */
+  readonly screenModelId: string | null;
   generateObject<S extends z.ZodType>(
     args: GenerateObjectArgs<S>,
   ): Promise<GenerateObjectResult<z.infer<S>>>;

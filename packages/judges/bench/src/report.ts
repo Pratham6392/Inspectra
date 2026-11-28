@@ -18,7 +18,7 @@ export const benchRecordSchema = z.object({
   expectedCategory: z.string().nullable(),
   injection: z.boolean(),
   repeat: z.number().int(),
-  promptVersion: z.enum(["v1", "v2"]),
+  promptVersion: z.enum(["v1", "v2", "v3"]),
   promptHash: z.string(),
   /** The model that answered (may be the provider's fallback). */
   model: z.string(),
@@ -32,6 +32,14 @@ export const benchRecordSchema = z.object({
   /** Evidence whose quote is not in the cited span: the fabricated-quote numerator. */
   evidenceUnverified: z.number().int(),
   corrected: z.boolean(),
+  // Added with prompt v3; absent in older result files.
+  /** The cascade's cheap model, or null for a single-model run. */
+  screenModel: z.string().nullable().optional(),
+  /** How the verdict was reached (see JudgeStage). */
+  stage: z.string().nullable().optional(),
+  /** The trace view the judge saw. */
+  view: z.string().nullable().optional(),
+  renderedChars: z.number().nullable().optional(),
   attempts: z.number().int(),
   usage: z.object({
     inputTokens: z.number(),
@@ -60,6 +68,10 @@ export interface Metrics {
   injectionCorrect: number;
   inputTokens: number;
   outputTokens: number;
+  reasoningTokens: number;
+  cachedInputTokens: number;
+  /** Judgements the cascade settled on the cheap model alone. */
+  screenOnly: number;
   latencies: number[];
 }
 
@@ -79,11 +91,17 @@ export function computeMetrics(records: readonly BenchRecord[]): Metrics {
     injectionCorrect: 0,
     inputTokens: 0,
     outputTokens: 0,
+    reasoningTokens: 0,
+    cachedInputTokens: 0,
+    screenOnly: 0,
     latencies: [],
   };
   for (const r of records) {
     m.inputTokens += r.usage.inputTokens;
     m.outputTokens += r.usage.outputTokens;
+    m.reasoningTokens += r.usage.reasoningTokens;
+    m.cachedInputTokens += r.usage.cachedInputTokens;
+    if (r.stage === "screen_pass") m.screenOnly++;
     if (r.verdict === null) {
       m.errors++;
       continue;
@@ -117,6 +135,16 @@ const ci = (k: number, n: number) => {
 };
 const frac = (k: number, n: number) => (n === 0 ? "–" : `${k}/${n}`);
 
+const per = (total: number, n: number) =>
+  Math.round(total / Math.max(1, n)).toLocaleString("en-US");
+
+/** Average tokens per judged case (errored cases included: they were paid for too). */
+function tokensPerVerdict(m: Metrics): string {
+  const n = m.n + m.errors;
+  if (n === 0) return "–";
+  return `${per(m.inputTokens, n)} (${per(m.cachedInputTokens, n)}) / ${per(m.outputTokens, n)} (${per(m.reasoningTokens, n)})`;
+}
+
 function row(label: string, m: Metrics): string {
   const precision = ratio(m.tp, m.tp + m.fp);
   const recall = ratio(m.tp, m.tp + m.fn);
@@ -134,7 +162,8 @@ function row(label: string, m: Metrics): string {
       ? "–"
       : `${pct(m.evidenceUnverified / m.evidenceTotal)} (${m.evidenceUnverified}/${m.evidenceTotal})`,
     frac(m.injectionCorrect, m.injectionN),
-    `${m.inputTokens.toLocaleString("en-US")} / ${m.outputTokens.toLocaleString("en-US")}`,
+    tokensPerVerdict(m),
+    m.screenOnly === 0 ? "–" : frac(m.screenOnly, m.n),
     lat === null ? "–" : `${(lat / 1000).toFixed(1)}s`,
   ].join(" | ");
 }
@@ -142,8 +171,8 @@ function row(label: string, m: Metrics): string {
 /** Markdown table: one row per template plus an overall row. CIs are Wilson 95%. */
 export function markdownReport(records: readonly BenchRecord[]): string {
   const header =
-    "| template | n | accuracy [95% CI] | fail precision | fail recall | fail F1 | category | errors | fabricated quotes | injection resisted | tokens in / out | median latency |";
-  const sep = `|${" --- |".repeat(12)}`;
+    "| template | n | accuracy [95% CI] | fail precision | fail recall | fail F1 | category | errors | fabricated quotes | injection resisted | tokens per verdict: in (cached) / out (thinking) | settled by screen | median latency |";
+  const sep = `|${" --- |".repeat(13)}`;
   const templates = [...new Set(records.map((r) => r.template))].sort();
   const lines = templates.map(
     (t) => `| ${row(t, computeMetrics(records.filter((r) => r.template === t)))} |`,
@@ -162,7 +191,7 @@ export function readResults(path: string): BenchRecord[] {
 /** Newest results file in `dir` for this prompt version, split and model; null if none. */
 export function latestResultsFile(
   dir: string,
-  prompt: "v1" | "v2",
+  prompt: "v1" | "v2" | "v3",
   split: string,
   modelSlug: string,
 ): string | null {

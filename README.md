@@ -134,6 +134,92 @@ A few decisions shape the code:
   to Postgres or Gemini directly. Gemini is the default because it has a free tier. Set
   `LLM_PROVIDER=anthropic` to grade with Claude.
 
+## How the judges work
+
+Judging is the part of Inspectra that costs money: every graded run is one or more LLM calls,
+and a trace can be thousands of tokens long. The judge pipeline is built to send the model as
+little as possible without making it less accurate.
+
+A judge doesn't ask the model for an essay. It asks a handful of narrow yes/no questions, and
+everything else is worked out in code. For example, the task-completion judge asks:
+
+- Did the run end with a real answer, rather than an error or giving up?
+- Is the answer about the same order or account the user named?
+- Does it cover everything the user asked for?
+- Do the values match what the tools returned?
+- Is every action it claims to have taken backed by a successful tool call?
+- Does it respect the user's explicit constraints?
+
+For each question the model returns `ok: true/false` and, for a "no", the step number that
+shows the problem. That's a few dozen tokens. The verdict (fail if any answer is "no"), the
+category, the severity and the one-line summary all come from the question that failed, so
+they are consistent across runs. That also makes failures group into patterns cleanly.
+
+```mermaid
+flowchart TD
+    T[Finished trace] --> G{Gate: enabled? triggers match?<br/>in sample? not an eval trace?}
+    G -->|no| X[Skip: no LLM call]
+    G -->|yes| V["Render the view this judge needs<br/>(outcome / grounding / tools / full)"]
+    V --> P["Prompt = short fixed rules<br/>+ trace (cacheable prefix)<br/>+ this judge's yes/no checks"]
+    P --> S{Screen model<br/>configured?}
+    S -->|no| M1["Strong model, low thinking"]
+    S -->|yes| C1["Cheap model, low thinking"]
+    C1 -->|all checks pass| D[Verdict computed in code]
+    C1 -->|a check fails| M2["Strong model re-checks,<br/>medium thinking"]
+    M1 --> D
+    M2 --> D
+    D --> F[Finding: pass/fail, category,<br/>severity, summary, cited steps]
+    F -->|fail| PA[Pattern grouping]
+```
+
+The decisions that keep it cheap:
+
+| Decision                                                                                                                                                                                                                                          | What it saves                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| **Gate before any call.** Disabled judges, unmatched trigger conditions, traces outside the sample rate and eval traces never reach the model                                                                                                     | the whole call                |
+| **A trace view per judge.** The grounding judge sees the request, the answer and tool results; the task judge doesn't see intermediate model chatter. Every step keeps its `[n]` number in every view, so citations still point at the right step | most of the input             |
+| **Yes/no checks, verdict in code.** No written evidence or reasoning paragraph                                                                                                                                                                    | most of the output            |
+| **Cacheable prefix.** The rules and the trace come first and are identical for every judge with the same view, so providers can reuse them (explicit cache breakpoints for Claude, implicit caching on Gemini)                                    | repeated input                |
+| **Low thinking for checks.** Hidden reasoning tokens are billed as output; narrow questions don't need much                                                                                                                                       | thinking tokens               |
+| **Cheap-then-strong cascade (optional).** A cheap model grades every run; only failures are re-checked by the strong model, whose answer wins                                                                                                     | spend on the passing majority |
+
+A judge whose criteria you edit gets the template's checks plus one catch-all question ("does
+the run meet everything else in the criteria?") and sees the full trace. A custom judge gets a
+single catch-all question. The previous prompt styles stay available with
+`JUDGE_PROMPT_VERSION=v2` or `v1`.
+
+### Choosing models with the benchmark
+
+A benchmark is a fixed set of example traces where we already know the right answer: this run
+should pass, that one should fail. Running a judge configuration over all of them shows how
+often it agrees with the known answers, and how many tokens it spent doing so. Because the cases
+and labels never change, two configurations can be compared fairly, and a cheaper setup is only
+adopted if it doesn't lose accuracy.
+
+`packages/judges/bench` has 72 labeled traces across the six templates (42 dev, 30 held-out), including hard cases
+(retries that aren't loops, data the user asked for, prompt-injection attempts). The dev set
+is for tuning; the held-out set is only used to confirm a decision.
+
+```bash
+cd packages/judges
+pnpm bench -- --prompt v3 --model gemini-3.5-flash
+pnpm bench -- --prompt v3 --model gemini-3.5-flash --screen gemini-3.5-flash-lite
+pnpm bench:choose -- --split dev   # recommends the cheapest config within 5% of the best F1
+```
+
+First measurement, 12 dev cases (one pass and one fail per template) on Gemini:
+
+| Configuration                               | Accuracy | Fail F1 | Tokens per verdict, in / out |
+| ------------------------------------------- | -------- | ------- | ---------------------------- |
+| v2: full trace, written evidence and reason | 11/12    | 91%     | 4,083 / 663                  |
+| v3: checklist, trace views, verdict in code | 11/12    | 91%     | **1,272 / 284**              |
+| v3 with the cascade                         | 11/12    | 91%     | 1,624 / 430                  |
+
+Same answers on every case, with about 69% less input and 57% less output. The cascade didn't
+help here because half of these cases are failures, and each failure costs two calls; it is
+meant for production traffic, where most runs pass. Twelve cases is a small sample, so confirm
+on the held-out set with `--repeats 3` before relying on these numbers.
+
 ## Quick start
 
 Requirements: Node 22+, pnpm, Docker, Python 3.9+ and a Google AI Studio API key (free) for
@@ -250,7 +336,7 @@ pnpm db:generate         # after editing packages/db/src/schema
 cd sdks/python && .venv/bin/python -m unittest discover -s tests
 ```
 
-## Current limitations
+## Improvements which I am building 
 
 These are known gaps, not hidden ones:
 

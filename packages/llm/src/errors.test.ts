@@ -1,4 +1,4 @@
-import { LoadAPIKeyError, RetryError } from "ai";
+import { InvalidPromptError, LoadAPIKeyError, RetryError } from "ai";
 import { describe, expect, it } from "vitest";
 import { classifyLlmError, LlmError, parseRetryAfterMs } from "./errors";
 import { apiError, invalidOutput } from "./test-fixtures";
@@ -56,6 +56,11 @@ describe("classifyLlmError", () => {
       kind: "terminal",
       reason: "auth",
     });
+  });
+
+  it("raises a prompt the SDK rejects as terminal, never retrying it", () => {
+    const err = new InvalidPromptError({ prompt: {}, message: "System messages are not allowed" });
+    expect(classifyLlmError(err)).toMatchObject({ kind: "terminal", reason: "bad_request" });
   });
 
   it("backs off on 5xx, timeouts and network failures", () => {

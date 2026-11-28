@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
+import { checklistFor } from "../../src/checklists";
 import { buildJudgeSystemPrompt } from "../../src/prompts/judge-system";
+import { JUDGE_SYSTEM_PROMPT_V3 } from "../../src/prompts/judge-v3";
 import { V1_JUDGE_SYSTEM_PROMPT, V1_JUDGE_TEMPLATES } from "../../src/prompts/v1";
 import { TRACE_FORMAT_NOTE } from "../../src/render";
 import type { JudgePromptVersion, JudgeSpec } from "../../src/run-judge";
@@ -29,6 +31,7 @@ export function benchJudge(template: BenchTemplate, version: JudgePromptVersion)
       id: `bench-${template}`,
       name: v1.name,
       version: 1,
+      template: null,
       prompt: v1.prompt,
       categories: [],
       outputFields: [],
@@ -40,6 +43,7 @@ export function benchJudge(template: BenchTemplate, version: JudgePromptVersion)
     id: `bench-${template}`,
     name: v2.name,
     version: 1,
+    template: v2.id,
     prompt: v2.prompt,
     categories: [...v2.categories],
     outputFields: [],
@@ -56,10 +60,16 @@ export function promptHash(
   templates: readonly BenchTemplate[],
 ): string {
   const system =
-    version === "v1" ? V1_JUDGE_SYSTEM_PROMPT : buildJudgeSystemPrompt(TRACE_FORMAT_NOTE);
+    version === "v1"
+      ? V1_JUDGE_SYSTEM_PROMPT
+      : version === "v2"
+        ? buildJudgeSystemPrompt(TRACE_FORMAT_NOTE)
+        : JUDGE_SYSTEM_PROMPT_V3;
   const judges = [...templates].sort().map((t) => benchJudge(t, version));
+  // v3 grades with checklists and trace views, so they are part of what a hash identifies.
+  const checklists = version === "v3" ? judges.map((j) => checklistFor(j)) : null;
   return createHash("sha256")
-    .update(JSON.stringify({ version, system, judges }))
+    .update(JSON.stringify({ version, system, judges, checklists }))
     .digest("hex")
     .slice(0, 12);
 }

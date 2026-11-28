@@ -1,8 +1,12 @@
 /**
  * Judge benchmark runner.
  *
- *   pnpm --filter @inspectra/judges bench -- --prompt v1|v2 --split dev|heldout \
- *     [--repeats k] [--limit n] [--model id] [--rpm 8] [--template t] [--cases id,id]
+ *   pnpm --filter @inspectra/judges bench -- --prompt v1|v2|v3 --split dev|heldout \
+ *     [--repeats k] [--limit n] [--model id] [--screen id|none] [--rpm 8] [--template t] [--cases id,id]
+ *
+ * `--screen` (v3 only) turns on the cascade: the screen model grades every case and `--model`
+ * re-checks only its fails. Compare configurations with `pnpm --filter @inspectra/judges
+ * bench:choose -- --split dev`.
  *
  * Scores labeled fixtures through the production judging path (`judgeTrace`: renderTrace,
  * prompts, schema, post-validation, corrective retry) with no database. v1 runs the frozen
@@ -36,6 +40,8 @@ interface Options {
   repeats: number;
   limit: number | null;
   model: string | null;
+  /** v3 cascade: the cheap screen model, or null for a single-model run. */
+  screen: string | null;
   rpm: number;
   template: BenchTemplate | null;
   cases: string[] | null;
@@ -47,11 +53,12 @@ function parseOptions(argv: string[]): Options {
     // pnpm forwards the `--` separator; drop it so parseArgs sees the flags.
     args: argv.filter((a) => a !== "--"),
     options: {
-      prompt: { type: "string", default: "v2" },
+      prompt: { type: "string", default: "v3" },
       split: { type: "string", default: "dev" },
       repeats: { type: "string", default: "1" },
       limit: { type: "string" },
       model: { type: "string" },
+      screen: { type: "string", default: "none" },
       rpm: { type: "string", default: "8" },
       template: { type: "string" },
       cases: { type: "string" },
@@ -69,11 +76,12 @@ function parseOptions(argv: string[]): Options {
     return v as T;
   };
   return {
-    prompt: oneOf(values.prompt, ["v1", "v2"] as const, "prompt"),
+    prompt: oneOf(values.prompt, ["v1", "v2", "v3"] as const, "prompt"),
     split: oneOf(values.split, SPLITS, "split"),
     repeats: int(values.repeats, "repeats", 1),
     limit: values.limit === undefined ? null : int(values.limit, "limit", 1),
     model: values.model ?? null,
+    screen: !values.screen || values.screen === "none" ? null : values.screen,
     rpm: int(values.rpm, "rpm", 1),
     template: values.template ? oneOf(values.template, BENCH_TEMPLATES, "template") : null,
     cases: values.cases ? values.cases.split(",").map((s) => s.trim()) : null,
@@ -92,14 +100,19 @@ const llmEnvSchema = workerEnvSchema.pick({
   ANTHROPIC_API_KEY: true,
   ANTHROPIC_MODEL: true,
   ANTHROPIC_FALLBACK_MODEL: true,
+  JUDGE_SCREEN_MODEL: true,
+  ANTHROPIC_SCREEN_MODEL: true,
 });
 
-function makeClient(model: string | null) {
+function makeClient(model: string | null, screen: string | null) {
   const env = parseEnv(llmEnvSchema);
   if (model) {
     if (env.LLM_PROVIDER === "anthropic") env.ANTHROPIC_MODEL = model;
     else env.JUDGE_MODEL = model;
   }
+  // The bench states the cascade explicitly, so a screen model set in .env never leaks in.
+  env.JUDGE_SCREEN_MODEL = screen ?? "";
+  env.ANTHROPIC_SCREEN_MODEL = screen ?? "";
   const setup = createLlmClient(env);
   if (!setup.llm) throw new Error(`LLM not configured: ${setup.reason}`);
   return setup.llm;
@@ -109,9 +122,14 @@ const slug = (s: string) => s.replace(/[^a-zA-Z0-9.-]+/g, "_");
 
 async function main() {
   const opts = parseOptions(process.argv.slice(2));
-  const base = makeClient(opts.model);
+  if (opts.screen && opts.prompt !== "v3") throw new Error("--screen needs --prompt v3");
+  const base = makeClient(opts.model, opts.screen);
   const llm = throttleLlm(base, opts.rpm);
   const requestedModel = base.modelId;
+  const screenModel = base.screenModelId;
+  const configSlug = screenModel
+    ? `${slug(requestedModel)}+${slug(screenModel)}`
+    : slug(requestedModel);
 
   let cases = loadCases({
     split: opts.split,
@@ -125,12 +143,9 @@ async function main() {
   const hash = promptHash(opts.prompt, BENCH_TEMPLATES);
   mkdirSync(RESULTS_DIR, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-  const outFile = join(
-    RESULTS_DIR,
-    `${opts.prompt}-${opts.split}-${slug(requestedModel)}-${stamp}.jsonl`,
-  );
+  const outFile = join(RESULTS_DIR, `${opts.prompt}-${opts.split}-${configSlug}-${stamp}.jsonl`);
   console.error(
-    `bench: prompt=${opts.prompt} (${hash}) split=${opts.split} model=${requestedModel} cases=${cases.length} repeats=${opts.repeats} rpm=${opts.rpm} templates=${templates.join(",")}`,
+    `bench: prompt=${opts.prompt} (${hash}) split=${opts.split} model=${requestedModel} screen=${screenModel ?? "none"} cases=${cases.length} repeats=${opts.repeats} rpm=${opts.rpm} templates=${templates.join(",")}`,
   );
 
   const records: BenchRecord[] = [];
@@ -178,6 +193,10 @@ async function main() {
             evidenceTotal: ev.length,
             evidenceUnverified: ev.filter((e) => !e.verified).length,
             corrected: out.corrected,
+            screenModel,
+            stage: out.stage,
+            view: out.rendered.stats.view,
+            renderedChars: out.rendered.stats.chars,
             attempts,
             usage,
             latencyMs: Date.now() - t0,
@@ -207,6 +226,10 @@ async function main() {
         evidenceTotal: 0,
         evidenceUnverified: 0,
         corrected: false,
+        screenModel,
+        stage: null,
+        view: null,
+        renderedChars: null,
         attempts,
         usage,
         latencyMs: Date.now() - started,
@@ -222,18 +245,19 @@ async function main() {
     }
   }
 
-  console.log(`\n## Judge bench: ${opts.prompt} (${hash}), ${opts.split}, ${requestedModel}\n`);
+  console.log(
+    `\n## Judge bench: ${opts.prompt} (${hash}), ${opts.split}, ${requestedModel}${screenModel ? ` screened by ${screenModel}` : ""}\n`,
+  );
   console.log(markdownReport(records));
   console.log(`\nRaw results: ${outFile}`);
 
-  const other = opts.prompt === "v1" ? "v2" : "v1";
+  // Compare with the previous prompt version on the same model, when a run exists.
+  const other = opts.prompt === "v1" ? "v2" : opts.prompt === "v2" ? "v1" : "v2";
   const otherFile = latestResultsFile(RESULTS_DIR, other, opts.split, slug(requestedModel));
   if (otherFile) {
-    const otherRecords = readResults(otherFile);
-    const [v1, v2] = opts.prompt === "v1" ? [records, otherRecords] : [otherRecords, records];
-    const cmp = pairedMcNemar(v1, v2);
+    const cmp = pairedMcNemar(readResults(otherFile), records);
     console.log(
-      `\nPaired v1 vs v2 (${otherFile}): ${cmp.pairs} cases, only v1 right ${cmp.onlyV1}, only v2 right ${cmp.onlyV2}, exact McNemar p=${cmp.pValue.toFixed(4)}`,
+      `\nPaired ${other} vs ${opts.prompt} (${otherFile}): ${cmp.pairs} cases, only ${other} right ${cmp.onlyV1}, only ${opts.prompt} right ${cmp.onlyV2}, exact McNemar p=${cmp.pValue.toFixed(4)}`,
     );
   }
 }

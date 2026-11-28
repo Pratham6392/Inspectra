@@ -8,11 +8,13 @@ export interface LlmEnv {
   GOOGLE_GENERATIVE_AI_API_KEY: string;
   JUDGE_MODEL: string;
   JUDGE_FALLBACK_MODEL: string;
+  JUDGE_SCREEN_MODEL: string;
   EMBEDDING_MODEL: string;
   EMBEDDING_DIMENSIONS: number;
   ANTHROPIC_API_KEY: string;
   ANTHROPIC_MODEL: string;
   ANTHROPIC_FALLBACK_MODEL: string;
+  ANTHROPIC_SCREEN_MODEL: string;
 }
 
 export type LlmSetup =
@@ -60,6 +62,7 @@ export function createLlmClient(env: LlmEnv): LlmSetup {
         apiKey: env.ANTHROPIC_API_KEY,
         model: env.ANTHROPIC_MODEL,
         fallbackModel: env.ANTHROPIC_FALLBACK_MODEL,
+        screenModel: env.ANTHROPIC_SCREEN_MODEL,
         embed: createGeminiEmbedder(embedder),
       }),
     };
@@ -71,6 +74,7 @@ export function createLlmClient(env: LlmEnv): LlmSetup {
       ...embedder,
       judgeModel: env.JUDGE_MODEL,
       fallbackModel: env.JUDGE_FALLBACK_MODEL,
+      screenModel: env.JUDGE_SCREEN_MODEL,
     }),
   };
 }

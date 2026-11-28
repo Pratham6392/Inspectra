@@ -9,5 +9,7 @@ export {
   type RenderStage,
   type RenderStats,
   renderTrace,
+  TRACE_VIEWS,
+  type TraceView,
   traceBoundary,
 } from "./render-trace";

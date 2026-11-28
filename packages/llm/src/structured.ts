@@ -14,10 +14,18 @@ import { toLlmUsage } from "./usage";
 
 export type ProviderOptions = NonNullable<Parameters<typeof generateText>[0]["providerOptions"]>;
 
+/**
+ * Marks a message or part as a cache breakpoint. Anthropic needs it explicitly; Gemini caches
+ * identical prefixes on its own and ignores options for other providers.
+ */
+const CACHE_BREAKPOINT = { anthropic: { cacheControl: { type: "ephemeral" } } } as const;
+
 export interface StructuredClientConfig {
   provider: LlmProvider;
   /** Primary first, then fallbacks; blanks and duplicates are dropped. */
   models: readonly (string | undefined)[];
+  /** The cheap model for `tier: "screen"`; blank disables screening. */
+  screenModel?: string;
   languageModel: (modelId: string) => LanguageModel;
   /** Provider-specific knobs (thinking level, effort) for a task on a model. */
   providerOptions: (task: LlmTask, modelId: string) => ProviderOptions;
@@ -33,10 +41,16 @@ export function createStructuredClient(config: StructuredClientConfig): FullLlmC
   const models = uniqueModels(config.models);
   const primary = models[0];
   if (!primary) throw new Error(`${config.provider}: no generation model configured`);
+  const screen = config.screenModel?.trim() || null;
+  // A screen model equal to the primary would make the cascade pay twice for nothing.
+  const screenModelId = screen && screen !== primary ? screen : null;
+  // Screening falls back to the strong models: a missing cheap model must not stop judging.
+  const screenModels = screenModelId ? uniqueModels([screenModelId, ...models]) : models;
 
   return {
     provider: config.provider,
     modelId: primary,
+    screenModelId,
     embed: config.embed,
     listModels: () => [...models],
 
@@ -84,20 +98,32 @@ export function createStructuredClient(config: StructuredClientConfig): FullLlmC
     generateObject<S extends z.ZodType>({
       system,
       prompt,
+      cachePrefix,
       schema,
       task,
+      tier = "primary",
       correction,
     }: GenerateObjectArgs<S>) {
       const settings = TASK_SETTINGS[task];
+      // The system prompt is identical across judges, so it is the first cache breakpoint;
+      // the caller's prefix (the rendered trace) is the second. It goes in `instructions`:
+      // the SDK rejects system messages inside `messages`.
+      const instructions = {
+        role: "system" as const,
+        content: system,
+        providerOptions: CACHE_BREAKPOINT,
+      };
       return generateWithRecovery<z.infer<S>>({
-        models,
+        models: tier === "screen" ? screenModels : models,
         prompt,
+        promptPrefix: cachePrefix,
+        prefixOptions: CACHE_BREAKPOINT,
         correction,
         timeoutMs: settings.timeoutMs,
         attempt: async ({ modelId, messages, abortSignal }) => {
           const result = await generateText({
             model: config.languageModel(modelId),
-            system,
+            instructions,
             messages,
             output: Output.object({ schema }),
             providerOptions: config.providerOptions(task, modelId),

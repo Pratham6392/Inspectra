@@ -18,11 +18,13 @@ const env: LlmEnv = {
   GOOGLE_GENERATIVE_AI_API_KEY: "google-test-key",
   JUDGE_MODEL: "gemini-3.5-flash",
   JUDGE_FALLBACK_MODEL: "gemini-3.5-flash-lite",
+  JUDGE_SCREEN_MODEL: "",
   EMBEDDING_MODEL: "gemini-embedding-001",
   EMBEDDING_DIMENSIONS: 768,
   ANTHROPIC_API_KEY: "",
   ANTHROPIC_MODEL: "claude-opus-5-5",
   ANTHROPIC_FALLBACK_MODEL: "claude-opus-5",
+  ANTHROPIC_SCREEN_MODEL: "",
 };
 
 function client(): FullLlmClient {

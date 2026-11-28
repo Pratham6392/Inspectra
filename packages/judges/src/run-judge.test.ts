@@ -82,6 +82,7 @@ type Reply = { output: unknown } | { error: unknown };
 class FakeLlm implements LlmClient {
   readonly provider = "gemini" as const;
   readonly modelId = "gemini-test";
+  readonly screenModelId = null;
   readonly calls: GenerateObjectArgs<z.ZodType>[] = [];
   constructor(private readonly replies: Reply[]) {}
 
@@ -159,7 +160,7 @@ describe("runJudge", () => {
       store.judge = judgeRow({ enabled: false });
       const llm = new FakeLlm([]);
       const result = await runJudge(
-        { judges: store, traces: fakeTraces(sampleTrace()), llm },
+        { judges: store, traces: fakeTraces(sampleTrace()), llm, promptVersion: "v2" },
         scope,
         "trace-1",
         "jdg_1",
@@ -173,7 +174,7 @@ describe("runJudge", () => {
     it("skips eval traces in production modes", async () => {
       const llm = new FakeLlm([]);
       const result = await runJudge(
-        { judges: store, traces: fakeTraces(sampleTrace(), "run_1"), llm },
+        { judges: store, traces: fakeTraces(sampleTrace(), "run_1"), llm, promptVersion: "v2" },
         scope,
         "trace-1",
         "jdg_1",
@@ -189,7 +190,7 @@ describe("runJudge", () => {
       });
       const llm = new FakeLlm([]);
       const result = await runJudge(
-        { judges: store, traces: fakeTraces(sampleTrace()), llm },
+        { judges: store, traces: fakeTraces(sampleTrace()), llm, promptVersion: "v2" },
         scope,
         "trace-1",
         "jdg_1",
@@ -201,7 +202,12 @@ describe("runJudge", () => {
     it("skips sampled-out traces on the auto path but not on manual runs", async () => {
       store.judge = judgeRow({ sampleRate: 0 });
       const auto = await runJudge(
-        { judges: store, traces: fakeTraces(sampleTrace()), llm: new FakeLlm([]) },
+        {
+          judges: store,
+          traces: fakeTraces(sampleTrace()),
+          llm: new FakeLlm([]),
+          promptVersion: "v2",
+        },
         scope,
         "trace-1",
         "jdg_1",
@@ -225,7 +231,7 @@ describe("runJudge", () => {
 
     it("skips an unknown trace", async () => {
       const result = await runJudge(
-        { judges: store, traces: fakeTraces(null), llm: new FakeLlm([]) },
+        { judges: store, traces: fakeTraces(null), llm: new FakeLlm([]), promptVersion: "v2" },
         scope,
         "missing",
         "jdg_1",
@@ -238,7 +244,7 @@ describe("runJudge", () => {
   it("judges with the v2 prompt and stores a fail with linked evidence", async () => {
     const llm = new FakeLlm([{ output: failOutput() }]);
     const result = await runJudge(
-      { judges: store, traces: fakeTraces(sampleTrace()), llm },
+      { judges: store, traces: fakeTraces(sampleTrace()), llm, promptVersion: "v2" },
       scope,
       "trace-1",
       "jdg_1",
@@ -277,7 +283,7 @@ describe("runJudge", () => {
       { output: failOutput() },
     ]);
     const result = await runJudge(
-      { judges: store, traces: fakeTraces(sampleTrace()), llm },
+      { judges: store, traces: fakeTraces(sampleTrace()), llm, promptVersion: "v2" },
       scope,
       "trace-1",
       "jdg_1",
@@ -298,7 +304,7 @@ describe("runJudge", () => {
     const bad = failOutput("not in the trace");
     const llm = new FakeLlm([{ output: bad }, { output: { ...bad, category: "made_up" } }]);
     const result = await runJudge(
-      { judges: store, traces: fakeTraces(sampleTrace()), llm },
+      { judges: store, traces: fakeTraces(sampleTrace()), llm, promptVersion: "v2" },
       scope,
       "trace-1",
       "jdg_1",
@@ -323,7 +329,7 @@ describe("runJudge", () => {
       },
     ]);
     const result = await runJudge(
-      { judges: store, traces: fakeTraces(sampleTrace()), llm },
+      { judges: store, traces: fakeTraces(sampleTrace()), llm, promptVersion: "v2" },
       scope,
       "trace-1",
       "jdg_1",
@@ -372,7 +378,7 @@ describe("runJudge", () => {
     });
     const llm = new FakeLlm([{ output: { ...failOutput(), category: "other" } }]);
     const result = await runJudge(
-      { judges: store, traces: fakeTraces(sampleTrace(), "run_1"), llm },
+      { judges: store, traces: fakeTraces(sampleTrace(), "run_1"), llm, promptVersion: "v2" },
       scope,
       "trace-1",
       "jdg_1",
@@ -400,7 +406,7 @@ describe("runJudge", () => {
       store.judge = codeJudge();
       const llm = new FakeLlm([]);
       const result = await runJudge(
-        { judges: store, traces: fakeTraces(sampleTrace()), llm },
+        { judges: store, traces: fakeTraces(sampleTrace()), llm, promptVersion: "v2" },
         scope,
         "trace-1",
         "jdg_1",
@@ -418,7 +424,12 @@ describe("runJudge", () => {
     it("stores an error finding when the stored config is unreadable", async () => {
       store.judge = judgeRow({ kind: "code", codeConfig: { checks: [] } });
       const result = await runJudge(
-        { judges: store, traces: fakeTraces(sampleTrace()), llm: new FakeLlm([]) },
+        {
+          judges: store,
+          traces: fakeTraces(sampleTrace()),
+          llm: new FakeLlm([]),
+          promptVersion: "v2",
+        },
         scope,
         "trace-1",
         "jdg_1",
@@ -430,7 +441,12 @@ describe("runJudge", () => {
     it("judgeForEval runs the checks and writes nothing", async () => {
       store.judge = codeJudge();
       const result = await judgeForEval(
-        { judges: store, traces: fakeTraces(sampleTrace(), "run_1"), llm: new FakeLlm([]) },
+        {
+          judges: store,
+          traces: fakeTraces(sampleTrace(), "run_1"),
+          llm: new FakeLlm([]),
+          promptVersion: "v2",
+        },
         scope,
         { judgeId: "jdg_1", traceId: "trace-1", expectedOutput: null },
       );
@@ -449,7 +465,7 @@ describe("runJudge", () => {
   it("judgeForEval asks an LLM judge with the expected output as reference", async () => {
     const llm = new FakeLlm([{ output: failOutput() }]);
     const result = await judgeForEval(
-      { judges: store, traces: fakeTraces(sampleTrace(), "run_1"), llm },
+      { judges: store, traces: fakeTraces(sampleTrace(), "run_1"), llm, promptVersion: "v2" },
       scope,
       { judgeId: "jdg_1", traceId: "trace-1", expectedOutput: { exact: "Not found, sorry." } },
     );
@@ -462,7 +478,12 @@ describe("runJudge", () => {
 
   it("skips an eval run pinned to a version that does not exist", async () => {
     const result = await runJudge(
-      { judges: store, traces: fakeTraces(sampleTrace(), "run_1"), llm: new FakeLlm([]) },
+      {
+        judges: store,
+        traces: fakeTraces(sampleTrace(), "run_1"),
+        llm: new FakeLlm([]),
+        promptVersion: "v2",
+      },
       scope,
       "trace-1",
       "jdg_1",

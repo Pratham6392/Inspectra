@@ -16,6 +16,8 @@ export interface GeminiConfig extends GeminiEmbedderConfig {
   judgeModel: string;
   /** Used when the main model is overloaded, retired or out of daily quota. */
   fallbackModel?: string;
+  /** Cheap model that pre-screens judgements (cascade); blank disables it. */
+  screenModel?: string;
 }
 
 const EMBED_TIMEOUT_MS = 30_000;
@@ -57,6 +59,7 @@ export function createGeminiClient(config: GeminiConfig): FullLlmClient {
   return createStructuredClient({
     provider: "gemini",
     models: [config.judgeModel, config.fallbackModel],
+    screenModel: config.screenModel,
     languageModel: (modelId) => google(modelId),
     // Gemini 3.x takes a named thinking level; 2.x models (budget-only) are retired.
     providerOptions: (task) => ({

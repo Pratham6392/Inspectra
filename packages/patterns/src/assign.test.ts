@@ -30,6 +30,7 @@ function fakeLlm(during: () => Promise<void> = async () => {}, allowDecision = f
   return {
     provider: "gemini",
     modelId: "fake",
+    screenModelId: null,
     generateObject: (async () => {
       if (!allowDecision)
         throw new Error("no existing patterns, so no grouping decision is expected");

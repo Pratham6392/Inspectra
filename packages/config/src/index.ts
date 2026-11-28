@@ -32,6 +32,8 @@ const ai = {
   GOOGLE_GENERATIVE_AI_API_KEY: z.string().optional().default(""),
   JUDGE_MODEL: z.string().default("gemini-3.5-flash"),
   JUDGE_FALLBACK_MODEL: z.string().default("gemini-3.5-flash-lite"),
+  /** Cheap model that screens every trace first; only fails go to JUDGE_MODEL. Blank disables. */
+  JUDGE_SCREEN_MODEL: z.string().default("gemini-3.5-flash-lite"),
   EMBEDDING_MODEL: z.string().default("gemini-embedding-001"),
   EMBEDDING_DIMENSIONS: z.coerce.number().int().positive().default(768),
   /** Generation provider. Embeddings always use Gemini, so its key is needed either way. */
@@ -44,12 +46,16 @@ const ai = {
   ANTHROPIC_MODEL: z.string().default("claude-opus-5-5"),
   /** Empty disables the fallback. */
   ANTHROPIC_FALLBACK_MODEL: z.string().default("claude-opus-5"),
-  /** Judge prompt set: v2 by default; v1 is a rollback switch and the benchmark baseline. */
+  ANTHROPIC_SCREEN_MODEL: z.string().default("claude-haiku-5-5"),
+  /**
+   * Judge prompt set. v3 (default): checklist output, per-judge trace views, cheap-then-strong
+   * cascade. v2: free-text evidence and reason. v1: the original prompt (benchmark baseline).
+   */
   JUDGE_PROMPT_VERSION: z
     .string()
     .optional()
-    .transform((v) => v?.trim() || "v2")
-    .pipe(z.enum(["v1", "v2"])),
+    .transform((v) => v?.trim() || "v3")
+    .pipe(z.enum(["v1", "v2", "v3"])),
 };
 
 export const ingestEnvSchema = z.object({

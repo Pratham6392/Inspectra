@@ -10,6 +10,8 @@ export interface AnthropicConfig {
   model: string;
   /** Used when the main model is overloaded or retired. Empty disables it. */
   fallbackModel?: string;
+  /** Cheap model that pre-screens judgements (cascade); blank disables it. */
+  screenModel?: string;
   /** Anthropic has no embedding model; the caller supplies Gemini's. */
   embed: (text: string) => Promise<number[]>;
 }
@@ -26,6 +28,7 @@ export function createAnthropicClient(config: AnthropicConfig): FullLlmClient {
   return createStructuredClient({
     provider: "anthropic",
     models: [config.model, config.fallbackModel],
+    screenModel: config.screenModel,
     languageModel: (modelId) => anthropic(modelId),
     // Current Claude models think adaptively by default; `effort` is the only
     // depth control (thinking budgets and sampling params are rejected), and

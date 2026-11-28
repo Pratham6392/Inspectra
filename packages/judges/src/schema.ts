@@ -24,7 +24,7 @@ export interface RawJudgement {
   data?: Record<string, string | number | boolean>;
 }
 
-function dataFieldSchema(field: OutputField): z.ZodType {
+export function dataFieldSchema(field: OutputField): z.ZodType {
   const base =
     field.type === "string"
       ? z.string()

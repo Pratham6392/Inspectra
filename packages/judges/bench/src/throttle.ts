@@ -17,6 +17,7 @@ export function throttleLlm(llm: LlmClient, rpm: number): LlmClient {
   return {
     provider: llm.provider,
     modelId: llm.modelId,
+    screenModelId: llm.screenModelId,
     async generateObject<S extends z.ZodType>(args: GenerateObjectArgs<S>) {
       await waitTurn();
       return llm.generateObject(args);

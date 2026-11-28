@@ -27,6 +27,7 @@ export type {
   LlmTask,
   LlmTextMessage,
   LlmUsage,
+  ModelTier,
   TextLlmClient,
 } from "./types";
 export { addUsage, emptyUsage } from "./usage";

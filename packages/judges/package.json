@@ -10,7 +10,8 @@
   "scripts": {
     "typecheck": "tsc -p .",
     "test": "vitest run",
-    "bench": "tsx bench/src/run.ts"
+    "bench": "tsx bench/src/run.ts",
+    "bench:choose": "tsx bench/src/choose.ts"
   },
   "dependencies": {
     "@inspectra/core": "workspace:*",

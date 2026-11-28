@@ -1,6 +1,8 @@
 import { ProviderError } from "@inspectra/core";
 import {
   APICallError,
+  InvalidArgumentError,
+  InvalidPromptError,
   JSONParseError,
   LoadAPIKeyError,
   NoObjectGeneratedError,
@@ -110,6 +112,11 @@ export function classifyLlmError(err: unknown): ErrorClassification {
       action: "correct",
       message: err.message,
     };
+  }
+
+  // Our request was malformed before it left the process: retrying cannot help, so fail loudly.
+  if (InvalidPromptError.isInstance(err) || InvalidArgumentError.isInstance(err)) {
+    return { kind: "terminal", reason: "bad_request", action: "raise", message: err.message };
   }
 
   if (LoadAPIKeyError.isInstance(err)) {

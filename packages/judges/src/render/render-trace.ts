@@ -24,6 +24,9 @@ export interface RenderStats {
   clippedFields: number;
   /** Inputs/outputs replaced by "(same as … of [k])". */
   collapsedDuplicates: number;
+  view: TraceView;
+  /** Inputs/outputs left out because the view doesn't need them. */
+  hiddenFields: number;
 }
 
 export interface RenderedTrace {
@@ -38,8 +41,24 @@ export interface RenderedTrace {
   stats: RenderStats;
 }
 
+/**
+ * How much of each step a judge is shown. Every view keeps every step's `[n]` header and its
+ * status/exception lines, so step numbers and citations mean the same thing in every view; the
+ * narrower views drop the inputs and outputs a judge does not need.
+ *
+ * - `full`: everything (reasoning, safety, instruction following, custom judges).
+ * - `outcome`: the request and final answer, plus tool calls and results (task completion).
+ * - `grounding`: the request and final answer, plus tool/retriever results the answer can be
+ *   checked against (hallucination).
+ * - `tools`: tool calls in full, plus a short excerpt of each LLM step's decision (tool use).
+ */
+export const TRACE_VIEWS = ["full", "outcome", "grounding", "tools"] as const;
+export type TraceView = (typeof TRACE_VIEWS)[number];
+
 export interface RenderOptions {
   budgetChars?: number;
+  /** Defaults to `full`. */
+  view?: TraceView;
   /** Overrides the derived nonce; tests only. */
   boundary?: string;
 }
@@ -136,16 +155,65 @@ function payloadsOf(ordered: OrderedSpan[], clean: (s: string) => string): Map<s
   );
 }
 
-/** Finds a direct child that shows the same input (or output), to avoid printing it twice. */
+/** What a view shows of one step. `excerpt` shows the side as a short head/tail excerpt. */
+interface Shown {
+  input: "full" | "excerpt" | false;
+  output: "full" | "excerpt" | false;
+  /** Attribute metadata (not status/exception, which every view keeps). */
+  metadata: boolean;
+}
+
+const SHOW_ALL: Shown = { input: "full", output: "full", metadata: true };
+const SHOW_HEADER: Shown = { input: false, output: false, metadata: false };
+
+/**
+ * The step whose output is the agent's final answer: the root's output, or, when the root
+ * recorded none, the last LLM step (the same rule the judge prompts state).
+ */
+function finalAnswerStep(ordered: OrderedSpan[], payloads: Map<string, Payloads>): number | null {
+  const root = ordered.find((o) => o.parentN === null);
+  if (root && payloads.get(root.span.spanId)?.output) return root.n;
+  const llm = ordered.filter((o) => o.span.kind === "llm" && payloads.get(o.span.spanId)?.output);
+  return llm.at(-1)?.n ?? root?.n ?? null;
+}
+
+function viewPolicy(
+  view: TraceView,
+  ordered: OrderedSpan[],
+  payloads: Map<string, Payloads>,
+): (o: OrderedSpan) => Shown {
+  if (view === "full") return () => SHOW_ALL;
+  const finalN = finalAnswerStep(ordered, payloads);
+  return (o) => {
+    const kind = o.span.kind;
+    if (o.parentN === null) return SHOW_ALL;
+    if (o.n === finalN) return { input: false, output: "full", metadata: false };
+    if (kind === "tool" || kind === "retriever")
+      return view === "grounding"
+        ? { input: "excerpt", output: "full", metadata: false }
+        : { input: "full", output: "full", metadata: false };
+    // The tool-use judge needs to see what each model step decided before it called a tool.
+    if (kind === "llm" && view === "tools")
+      return { input: false, output: "excerpt", metadata: false };
+    return SHOW_HEADER;
+  };
+}
+
+/**
+ * Finds a direct child that shows the same input (or output) in full, to avoid printing it
+ * twice. A child that hides or shortens that side can't stand in for it.
+ */
 function duplicateChild(
   side: keyof Payloads,
   text: string,
   children: OrderedSpan[],
   payloads: Map<string, Payloads>,
+  shownOf: (o: OrderedSpan) => Shown,
 ): number | null {
   const norm = normaliseWhitespace(text);
   if (!norm) return null;
   for (const c of children) {
+    if (shownOf(c)[side] !== "full") continue;
     const other = payloads.get(c.span.spanId)?.[side];
     if (other && normaliseWhitespace(other) === norm) return c.n;
   }
@@ -155,8 +223,11 @@ function duplicateChild(
 function buildBlocks(
   ordered: OrderedSpan[],
   clean: (s: string) => string,
-): { blocks: Block[]; collapsed: number } {
+  view: TraceView,
+): { blocks: Block[]; collapsed: number; hidden: number } {
   const payloads = payloadsOf(ordered, clean);
+  const shownOf = viewPolicy(view, ordered, payloads);
+  let hidden = 0;
   const children = new Map<number, OrderedSpan[]>();
   for (const o of ordered)
     if (o.parentN !== null) children.set(o.parentN, [...(children.get(o.parentN) ?? []), o]);
@@ -165,6 +236,7 @@ function buildBlocks(
 
   const blocks = ordered.map((o): Block => {
     const s: Span = o.span;
+    const shown = shownOf(o);
     const fields: Field[] = [];
     const meta = (label: string, text: string) =>
       fields.push({ label, text: headTail(clean(text), ATTR_MAX_CHARS), kind: "meta" });
@@ -176,22 +248,32 @@ function buildBlocks(
     if (tool && tool !== s.name) meta("tool", tool);
 
     const own = payloads.get(s.spanId);
-    const shown = new Set(
-      [own?.input, own?.output].flatMap((t) => (t ? [normaliseWhitespace(t)] : [])),
-    );
-    // Metadata usually propagates from parent to child; repeat it only when it changes.
-    const parentMeta = o.parentN !== null ? metadataOf.get(o.parentN) : undefined;
-    for (const [key, value] of metadataOf.get(o.n) ?? []) {
-      if (parentMeta?.get(key) === value) continue;
-      if (shown.has(normaliseWhitespace(value))) continue;
-      meta(key, value);
+    if (shown.metadata) {
+      const printed = new Set(
+        [own?.input, own?.output].flatMap((t) => (t ? [normaliseWhitespace(t)] : [])),
+      );
+      // Metadata usually propagates from parent to child; repeat it only when it changes.
+      const parentMeta = o.parentN !== null ? metadataOf.get(o.parentN) : undefined;
+      for (const [key, value] of metadataOf.get(o.n) ?? []) {
+        if (parentMeta?.get(key) === value) continue;
+        if (printed.has(normaliseWhitespace(value))) continue;
+        meta(key, value);
+      }
     }
 
     const kids = children.get(o.n) ?? [];
     for (const side of ["input", "output"] as const) {
-      const text = payloads.get(s.spanId)?.[side];
+      const text = own?.[side];
       if (!text) continue;
-      const dup = duplicateChild(side, text, kids, payloads);
+      if (shown[side] === false) {
+        hidden++;
+        continue;
+      }
+      if (shown[side] === "excerpt") {
+        meta(side, text);
+        continue;
+      }
+      const dup = duplicateChild(side, text, kids, payloads, shownOf);
       if (dup !== null) {
         collapsed++;
         fields.push({ label: side, text: `(same as ${side} of [${dup}])`, kind: "meta" });
@@ -208,7 +290,7 @@ function buildBlocks(
       fields,
     };
   });
-  return { blocks, collapsed };
+  return { blocks, collapsed, hidden };
 }
 
 function renderField(f: Field, caps: Caps): { text: string; clipped: boolean } {
@@ -341,7 +423,8 @@ export function renderTrace(trace: TraceDetail, options: RenderOptions = {}): Re
   const close = `</trace id=${nonce}>`;
 
   const ordered = orderSpans(trace.spans);
-  const { blocks, collapsed } = buildBlocks(ordered, clean);
+  const view = options.view ?? "full";
+  const { blocks, collapsed, hidden } = buildBlocks(ordered, clean, view);
   const header = traceHeader(trace, clean);
   const fixed = open.length + header.length + close.length + 3; // three joining newlines
   const blockBudget = budget - fixed;
@@ -415,6 +498,8 @@ export function renderTrace(trace: TraceDetail, options: RenderOptions = {}): Re
       stage,
       clippedFields: rendered.reduce((sum, r, i) => sum + (keep.has(i) ? r.clipped : 0), 0),
       collapsedDuplicates: collapsed,
+      view,
+      hiddenFields: hidden,
     },
   };
 }

@@ -1,4 +1,8 @@
-import type { ModelMessage } from "ai";
+import type { ModelMessage, TextPart, UserContent } from "ai";
+
+/** Provider options attached to one text part (e.g. `{ anthropic: { cacheControl } }`). */
+export type TextPartProviderOptions = NonNullable<TextPart["providerOptions"]>;
+
 import { classifyLlmError, LlmError } from "./errors";
 import type { GenerateObjectResult, LlmCorrection, LlmUsage } from "./types";
 import { addUsage, emptyUsage } from "./usage";
@@ -31,6 +35,10 @@ export interface RecoveryOptions<T> {
   models: readonly string[];
   /** A single user turn. Exactly one of `prompt` and `messages` must be given. */
   prompt?: string;
+  /** Sent before `prompt` in the same user turn, as its own part carrying `prefixOptions`. */
+  promptPrefix?: string;
+  /** Provider options on the prefix part, e.g. an Anthropic cache breakpoint. */
+  prefixOptions?: TextPartProviderOptions;
   /** A ready-made conversation, used as-is. */
   messages?: readonly ModelMessage[];
   correction?: LlmCorrection;
@@ -64,7 +72,10 @@ export async function generateWithRecovery<T>(
   let messages: ModelMessage[] =
     opts.messages !== undefined
       ? [...opts.messages]
-      : initialMessages(opts.prompt ?? "", opts.correction);
+      : initialMessages(opts.prompt ?? "", opts.correction, {
+          text: opts.promptPrefix,
+          providerOptions: opts.prefixOptions,
+        });
   const correctable = opts.correctable ?? true;
   let usage = emptyUsage();
   let corrected = false;
@@ -122,9 +133,27 @@ export function backoffDelay(
   return Math.round(exponential * (0.5 + random() / 2));
 }
 
-/** The prompt, plus the caller's correction turn when it is re-asking about an earlier answer. */
-export function initialMessages(prompt: string, correction?: LlmCorrection): ModelMessage[] {
-  const messages: ModelMessage[] = [{ role: "user", content: prompt }];
+/**
+ * The prompt, plus the caller's correction turn when it is re-asking about an earlier answer.
+ * With a prefix, the user turn is two text parts so the prefix can carry a cache marker; the
+ * corrective turns go after it, so a retry still reuses the cached prefix.
+ */
+export function initialMessages(
+  prompt: string,
+  correction?: LlmCorrection,
+  prefix?: { text?: string; providerOptions?: TextPartProviderOptions },
+): ModelMessage[] {
+  const content: UserContent = prefix?.text
+    ? [
+        {
+          type: "text",
+          text: prefix.text,
+          ...(prefix.providerOptions && { providerOptions: prefix.providerOptions }),
+        },
+        { type: "text", text: prompt },
+      ]
+    : prompt;
+  const messages: ModelMessage[] = [{ role: "user", content }];
   if (!correction) return messages;
   return [
     ...messages,

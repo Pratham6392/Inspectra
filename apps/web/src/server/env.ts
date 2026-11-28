@@ -17,6 +17,8 @@ const aiEnvSchema = workerEnvSchema.pick({
   ANTHROPIC_API_KEY: true,
   ANTHROPIC_MODEL: true,
   ANTHROPIC_FALLBACK_MODEL: true,
+  JUDGE_SCREEN_MODEL: true,
+  ANTHROPIC_SCREEN_MODEL: true,
 });
 
 export const aiEnv = parseEnv(aiEnvSchema);

@@ -17,6 +17,11 @@ export interface TaskSettings {
 
 export const TASK_SETTINGS: Record<LlmTask, TaskSettings> = {
   judge: { timeoutMs: 90_000, thinking: "medium", maxOutputTokens: 16_000 },
+  // Checklist judging (prompt v3): each question is a narrow yes/no, so low thinking is
+  // enough and the answer is a few dozen tokens.
+  judge_check: { timeoutMs: 60_000, thinking: "low", maxOutputTokens: 4_000 },
+  // Re-checks a fail found by the cheap screen with the strong model: reasoning pays off here.
+  judge_confirm: { timeoutMs: 90_000, thinking: "medium", maxOutputTokens: 4_000 },
   group: { timeoutMs: 45_000, thinking: "low", maxOutputTokens: 16_000 },
   validate: { timeoutMs: 45_000, thinking: "low", maxOutputTokens: 16_000 },
   // Bench replays judge prompts offline, so it mirrors the judge's reasoning

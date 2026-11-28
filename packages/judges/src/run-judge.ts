@@ -15,15 +15,19 @@ import {
   LlmError,
   type LlmTask,
   type LlmUsage,
+  type ModelTier,
 } from "@inspectra/llm";
 import { estimateCost } from "@inspectra/otel";
 import type { TraceStore } from "@inspectra/storage";
 import { z } from "zod";
+import { buildChecklistSchema, interpretChecklist } from "./checklist-judgement";
+import { checklistFor } from "./checklists";
 import { type CodeCheckConfig, codeCheckConfigSchema, runCodeChecks } from "./code-graders";
 import { type GateMode, type GateReason, shouldRunJudge } from "./gate";
 import type { CategoryConfig, OutputField } from "./output-fields";
 import { buildJudgeSystemPrompt } from "./prompts/judge-system";
 import { buildJudgeUserMessage } from "./prompts/judge-user";
+import { buildJudgeV3Message, JUDGE_SYSTEM_PROMPT_V3 } from "./prompts/judge-v3";
 import { buildV1JudgeUserMessage, V1_JUDGE_SYSTEM_PROMPT } from "./prompts/v1";
 import { type RenderedTrace, renderTrace, TRACE_FORMAT_NOTE } from "./render";
 import {
@@ -40,12 +44,16 @@ import { buildJudgementSchema, type RawJudgement } from "./schema";
 import { validateJudgement } from "./validate-output";
 
 /**
- * Which prompt set runJudge sends. v2 is the default; v1 stays selectable
- * (JUDGE_PROMPT_VERSION=v1) as a rollback switch and for the benchmark's A/B.
+ * Which prompt set runJudge sends.
+ * - v3 (default): checklist judging. Atomic yes/no checks, verdict computed in code, a narrow
+ *   trace view per judge, a cacheable trace prefix, and a cheap-then-strong cascade.
+ * - v2: free-text evidence, reason and verdict over the full trace.
+ * - v1: the original prompt, kept as the benchmark baseline.
+ * v1 and v2 stay selectable with JUDGE_PROMPT_VERSION as rollback switches.
  */
-export const JUDGE_PROMPT_VERSIONS = ["v1", "v2"] as const;
+export const JUDGE_PROMPT_VERSIONS = ["v1", "v2", "v3"] as const;
 export type JudgePromptVersion = (typeof JUDGE_PROMPT_VERSIONS)[number];
-export const DEFAULT_JUDGE_PROMPT_VERSION: JudgePromptVersion = "v2";
+export const DEFAULT_JUDGE_PROMPT_VERSION: JudgePromptVersion = "v3";
 
 /** The storage runJudge needs, as an interface so orchestration can be tested with fakes. */
 export interface JudgeStore {
@@ -123,6 +131,8 @@ export interface JudgeSpec {
   id: string;
   name: string;
   version: number;
+  /** The built-in template the judge was created from; picks its checklist and trace view. */
+  template: string | null;
   prompt: string;
   categories: CategoryConfig[];
   outputFields: OutputField[];
@@ -395,6 +405,7 @@ async function resolveJudge(
     id: row.id,
     name: row.name,
     version: row.version,
+    template: row.template,
     prompt: row.prompt,
     categories: row.categories,
     outputFields: row.outputFields as OutputField[],
@@ -427,12 +438,24 @@ export interface JudgeTraceOptions {
   task?: Extract<LlmTask, "judge" | "bench">;
 }
 
-export type JudgeTraceOutcome = LlmOutcome & {
+/**
+ * How a v3 verdict was reached:
+ * - `direct`: one call to the primary model (no screen model configured, or it failed).
+ * - `screen_pass`: the cheap model passed the run; the strong model was not called.
+ * - `confirmed` / `overturned`: the cheap model failed the run and the strong model agreed / disagreed.
+ * - `unconfirmed`: the cheap model failed the run and the strong model could not answer.
+ * v1 and v2 always report `direct`.
+ */
+export type JudgeStage = "direct" | "screen_pass" | "confirmed" | "overturned" | "unconfirmed";
+
+type JudgeTraceOutcomeBase = LlmOutcome & {
   /** What the model was shown, so callers can check evidence against it. */
   rendered: RenderedTrace;
   /** True when the first answer had problems and a corrective retry was sent. */
   corrected: boolean;
 };
+
+export type JudgeTraceOutcome = JudgeTraceOutcomeBase & { stage: JudgeStage };
 
 interface JudgeRequest {
   system: string;
@@ -444,7 +467,7 @@ interface JudgeRequest {
 }
 
 function buildRequest(
-  version: JudgePromptVersion,
+  version: Exclude<JudgePromptVersion, "v3">,
   judge: JudgeSpec,
   rendered: RenderedTrace,
   facts: TraceFacts,
@@ -484,15 +507,147 @@ export async function judgeTrace(
   judge: JudgeSpec,
   options: JudgeTraceOptions,
 ): Promise<JudgeTraceOutcome> {
+  const version = options.promptVersion ?? DEFAULT_JUDGE_PROMPT_VERSION;
+  if (version === "v3") return judgeTraceV3(llm, trace, judge, options);
+  return { ...(await judgeTraceV1V2(llm, trace, judge, options, version)), stage: "direct" };
+}
+
+/** One checklist answer: the call, then at most one corrective retry. */
+interface ChecklistAttempt {
+  model: string;
+  usage: LlmUsage;
+  judgement: Judgement;
+  corrected: boolean;
+}
+
+/**
+ * Prompt v3: the judge answers yes/no checks over the trace view it needs, and the verdict is
+ * computed in code. With a screen model configured, every run is first graded by the cheap
+ * model at low thinking; only a fail is re-checked by the strong model, whose answer wins.
+ * Most runs pass, so most traffic stays on the cheap model.
+ */
+async function judgeTraceV3(
+  llm: LlmClient,
+  trace: TraceDetail,
+  judge: JudgeSpec,
+  options: JudgeTraceOptions,
+): Promise<JudgeTraceOutcome> {
+  const checklist = checklistFor(judge);
+  const rendered = renderTrace(trace, { view: checklist.view });
+  const facts = options.facts ?? deriveTraceFacts(trace, trace.spans);
+  const message = buildJudgeV3Message({
+    renderedTrace: rendered.text,
+    traceStats: traceStats(facts),
+    judge,
+    checks: checklist.checks,
+    // A template judge's checks already say what its criteria say; edited or custom ones don't.
+    includeCriteria: checklist.checks.some((c) => c.category === "other"),
+    mode: options.mode,
+    reference: options.reference,
+  });
+  const schema = buildChecklistSchema(checklist.checks, judge.outputFields);
+
+  const answer = async (
+    tier: ModelTier,
+    task: Extract<LlmTask, "judge_check" | "judge_confirm" | "bench">,
+  ): Promise<ChecklistAttempt> => {
+    const ask = (correction?: { previousOutput: unknown; problems: string[] }) =>
+      llm.generateObject({
+        system: JUDGE_SYSTEM_PROMPT_V3,
+        cachePrefix: message.cachePrefix,
+        prompt: message.prompt,
+        schema,
+        task,
+        tier,
+        correction,
+      });
+    const first = await ask();
+    const checked = interpretChecklist(first.output, checklist.checks, rendered);
+    if (checked.problems.length === 0)
+      return {
+        model: first.model,
+        usage: first.usage,
+        judgement: checked.judgement,
+        corrected: false,
+      };
+    try {
+      const second = await ask({ previousOutput: first.output, problems: checked.problems });
+      return {
+        model: second.model,
+        usage: addUsage(first.usage, second.usage),
+        judgement: interpretChecklist(second.output, checklist.checks, rendered).judgement,
+        corrected: true,
+      };
+    } catch (err) {
+      if (err instanceof LlmError && err.kind === "terminal") throw err;
+      return {
+        model: first.model,
+        usage: addUsage(first.usage, err instanceof LlmError ? err.usage : undefined),
+        judgement: checked.judgement,
+        corrected: true,
+      };
+    }
+  };
+  // The bench keeps its own longer timeout for both stages.
+  const checkTask = options.task === "bench" ? "bench" : "judge_check";
+  const confirmTask = options.task === "bench" ? "bench" : "judge_confirm";
+  const done = (a: ChecklistAttempt, stage: JudgeStage, usage = a.usage): JudgeTraceOutcome => ({
+    model: a.model,
+    usage,
+    judgement: a.judgement,
+    rendered,
+    corrected: a.corrected,
+    stage,
+  });
+
+  if (!llm.screenModelId) {
+    try {
+      return done(await answer("primary", checkTask), "direct");
+    } catch (err) {
+      return { ...toErrorOutcome(err, llm.modelId), rendered, corrected: false, stage: "direct" };
+    }
+  }
+
+  let screen: ChecklistAttempt;
+  try {
+    screen = await answer("screen", checkTask);
+  } catch (err) {
+    // The cheap path is unavailable: grade directly with the strong model instead.
+    const spent = err instanceof LlmError ? err.usage : undefined;
+    try {
+      const direct = await answer("primary", confirmTask);
+      return done(direct, "direct", addUsage(direct.usage, spent));
+    } catch (inner) {
+      return { ...toErrorOutcome(inner, llm.modelId), rendered, corrected: false, stage: "direct" };
+    }
+  }
+  if (screen.judgement.verdict === "pass") return done(screen, "screen_pass");
+
+  try {
+    const confirm = await answer("primary", confirmTask);
+    return done(
+      confirm,
+      confirm.judgement.verdict === "fail" ? "confirmed" : "overturned",
+      addUsage(screen.usage, confirm.usage),
+    );
+  } catch (err) {
+    if (err instanceof LlmError && err.kind === "terminal") throw err;
+    // The strong model couldn't answer; the screen's fail still stands, marked as unconfirmed.
+    const spent = addUsage(screen.usage, err instanceof LlmError ? err.usage : undefined);
+    return done(screen, "unconfirmed", spent);
+  }
+}
+
+async function judgeTraceV1V2(
+  llm: LlmClient,
+  trace: TraceDetail,
+  judge: JudgeSpec,
+  options: JudgeTraceOptions,
+  version: Exclude<JudgePromptVersion, "v3">,
+): Promise<JudgeTraceOutcomeBase> {
   const rendered = renderTrace(trace);
   const facts = options.facts ?? deriveTraceFacts(trace, trace.spans);
-  const request = buildRequest(
-    options.promptVersion ?? DEFAULT_JUDGE_PROMPT_VERSION,
-    judge,
-    rendered,
-    facts,
-    options,
-  );
+  const request = buildRequest(version, judge, rendered, facts, options);
   const categoryIds = judge.categories.map((c) => c.id);
   const ask = (correction?: { previousOutput: unknown; problems: string[] }) =>
     llm.generateObject({
